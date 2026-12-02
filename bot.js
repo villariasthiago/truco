@@ -47,12 +47,7 @@ const Bot = (() => {
     const S = strength(h, p);
 
     // ---- Responder ----
-    if (pend === 'decl') {
-      const d = h.env.decl;
-      const theirs = d.said[o];
-      if (typeof theirs === 'number' && T <= theirs) return { type: 'buenas' };
-      return { type: 'say' };
-    }
+    if (pend === 'decl') return { type: ids[0] }; // el motor deja una sola opción válida
 
     if (pend === 'flor') {
       const F = Truco.florPts(h.cards[p]);

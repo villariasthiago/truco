@@ -185,16 +185,12 @@ input.inp:focus{border-color:var(--acc)}
   <div id="resumeBox"></div>
   <div class="card-box">
     <label class="lbl">¿Quién sos?</label>
-    <div class="seg" id="segWho" style="margin-bottom:0"><button data-v="Thiago">Thiago</button><button data-v="Valentina">Valentina</button><button data-v="otro">Otro</button></div>
-    <div id="otherBox" class="hidden" style="margin-top:12px">
-      <input id="name" class="inp" maxlength="14" placeholder="Tu nombre" autocomplete="off">
-      <div class="seg" id="segVoice" style="margin:12px 0 0"><button data-v="M">Voz de hombre</button><button data-v="F">Voz de mujer</button></div>
-    </div>
+    <div class="seg" id="segWho" style="margin-bottom:0"><button data-v="Thiago">Thiago</button><button data-v="Valentina">Valentina</button></div>
   </div>
   <div class="card-box">
     <h3>Crear sala</h3>
     <div class="seg" id="segTarget"><button data-v="15">A 15</button><button data-v="30" class="on">A 30</button></div>
-    <div class="seg" id="segFlor"><button data-v="1" class="on">Con flor</button><button data-v="0">Sin flor</button></div>
+    <div class="seg" id="segFlor"><button data-v="1">Con flor</button><button data-v="0" class="on">Sin flor</button></div>
     <button class="btn" id="btnCreate">Crear y obtener código</button>
     <button class="btn sec" id="btnPC" style="margin-top:10px">🤖 Jugar contra la PC (prueba)</button>
   </div>
@@ -225,7 +221,7 @@ input.inp:focus{border-color:var(--acc)}
   </div>
   <div class="seg" id="anotTarget" style="flex:none"><button data-v="15">A 15</button><button data-v="30">A 30</button></div>
   <div class="anot" id="anotBody"></div>
-  <div class="row" style="margin-top:14px;flex:none"><button class="btn sec" id="anotReset">Nuevo partido</button><button class="btn sec" id="anotNames">Nombres: Thiago y Valentina</button></div><p style="color:var(--mut);font-size:.8rem;margin:8px 0 0">Tocá un nombre para cambiarlo.</p>
+  <div class="row" style="margin-top:14px;flex:none"><button class="btn sec" id="anotReset">Nuevo partido</button><button class="btn sec" id="anotNames"></button></div>
 </div>
 
 <!-- REGLAMENTO -->
@@ -981,8 +977,12 @@ const Truco = (() => {
     if (a) {
       if (1 - a.by !== p) return [];
       if (a.kind === 'decl') {
-        A.push({ id: 'say', label: `Tengo ${tanto(h.cards[p]).pts}`, kind: 'env' });
-        A.push({ id: 'buenas', label: 'Son buenas', kind: 'mazo' });
+        // El primero en cantar (el mano) tiene que cantar sus puntos, sin opción de "son buenas".
+        // El segundo no elige: si no lo supera dice "son buenas" y, si lo supera, canta los suyos.
+        const mine = tanto(h.cards[p]).pts;
+        const said = h.env.decl.said[1 - p];
+        if (p === h.mano || typeof said !== 'number' || mine > said) A.push({ id: 'say', label: `Tengo ${mine}`, kind: 'env' });
+        else A.push({ id: 'buenas', label: 'Son buenas', kind: 'mazo' });
         return A;
       }
       if (a.kind === 'flor') {
@@ -1219,8 +1219,11 @@ const Truco = (() => {
         h.shown[p] = { label: String(t.pts), cards: t.cards };
         log(st, `${st.names[p]}: ${t.pts}`);
         cant(st, p, String(t.pts), 'pts');
-        if (p === h.mano) d.turn = 1 - p;
-        else resolveDecl(st);
+        if (p === h.mano) {
+          d.turn = 1 - p;
+          const mine = tanto(h.cards[1 - p]).pts;
+          apply(st, 1 - p, { type: mine > t.pts ? 'say' : 'buenas' }); // responde automáticamente
+        } else resolveDecl(st);
         return true;
       }
       case 'buenas': { // "son buenas": cede el envido sin mostrar
@@ -1308,6 +1311,13 @@ const Truco = (() => {
       : { mine: false, text: `${st.names[a.by]} canta ${what}` };
   }
 
+  // El tanto cantado se ve como número; las cartas se muestran recién al terminar la mano
+  function shownFor(h, x) {
+    const s = h.shown[x];
+    if (!s) return null;
+    return h.result || !/^\d+$/.test(s.label) ? s : { label: s.label, cards: [] };
+  }
+
   function view(st, p) {
     const h = st.h;
     const o = 1 - p;
@@ -1344,7 +1354,7 @@ const Truco = (() => {
       log: st.log.slice(-40),
       logCount: st.logCount || 0,
       result: h.result ? { mine: h.result.w === p } : null,
-      shown: { me: h.shown[p], opp: h.shown[o] },
+      shown: { me: shownFor(h, p), opp: shownFor(h, o) },
       ev: (st.ev || []).map(e => ({ id: e.id, who: e.p === null ? null : e.p === p ? 'me' : 'opp', say: e.say, k: e.k, down: !!e.down, lvl: e.lvl || 0 })),
       winner: st.winner === null ? null : st.winner === p ? 'me' : 'opp',
     };
@@ -1353,7 +1363,6 @@ const Truco = (() => {
   return { newGame, apply, view, actions, tanto, hasFlor, florPts, rank, handWinner, deal, migrate };
 })();
 if (typeof module !== 'undefined') module.exports = Truco;
-
 </script>
 <script>
 // ================== Utilidades ==================
@@ -1515,24 +1524,20 @@ let lastTap = { i: -1, t: 0 };
 let dealTimer = null;
 let connState = 'wait';
 const KNOWN = { thiago: 'M', valentina: 'F' };
-const genderOf = n => KNOWN[String(n || '').trim().toLowerCase()] || LS.get('truco_g', 'M');
-let myName = LS.get('truco_name', '') || (params.get('sala') ? 'Valentina' : 'Thiago');
+const genderOf = n => KNOWN[String(n || '').trim().toLowerCase()] || 'M';
+const WHO = ['Thiago', 'Valentina'];
+const fixName = n => (WHO.includes(n) ? n : params.get('sala') ? 'Valentina' : 'Thiago'); // solo existen Thiago y Valentina
+let myName = fixName(LS.get('truco_name', ''));
 let myG = genderOf(myName);
 function syncWho() {
-  const known = ['Thiago', 'Valentina'].includes(myName);
-  $('#segWho').querySelectorAll('button').forEach(b => b.classList.toggle('on', known ? b.dataset.v === myName : b.dataset.v === 'otro'));
-  $('#otherBox').classList.toggle('hidden', known);
-  if (!known) $('#name').value = myName;
-  $('#segVoice').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === myG));
+  $('#segWho').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === myName));
 }
 $('#segWho').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.v === 'otro') { myName = $('#name').value.trim() || 'Jugador'; if (['Thiago', 'Valentina'].includes(myName)) myName = 'Jugador'; myG = LS.get('truco_g', 'M'); }
-  else { myName = b.dataset.v; myG = KNOWN[myName.toLowerCase()]; }
+  myName = b.dataset.v; myG = genderOf(myName);
+  LS.set('truco_name', myName);
   syncWho();
 });
-$('#segVoice').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; myG = b.dataset.v; LS.set('truco_g', myG); syncWho(); });
-$('#name').addEventListener('input', e => { myName = e.target.value.trim(); });
 syncWho();
 
 // ================== Red ==================
@@ -1716,8 +1721,7 @@ seg('#segTarget'); seg('#segFlor');
 const segVal = id => $(id + ' .on').dataset.v;
 
 function needName() {
-  if (!myName || myName === 'Jugador' && !$('#name').value.trim() && !$('#otherBox').classList.contains('hidden')) { toast('Poné tu nombre primero'); $('#name').focus(); return false; }
-  LS.set('truco_name', myName); LS.set('truco_g', myG);
+  LS.set('truco_name', myName);
   return true;
 }
 function newCode() {
@@ -1765,11 +1769,11 @@ $('#resumeBox').onclick = e => {
   const t = b.dataset.resume;
   if (t === 'clear') { LS.del('truco_host'); LS.del('truco_guest'); return resumeOptions(); }
   if (t === 'host') {
-    const h = LS.get('truco_host'); role = 'host'; code = h.code; cfg = h.cfg; myName = h.name; myG = genderOf(myName); ST = Truco.migrate(h.st);
+    const h = LS.get('truco_host'); role = 'host'; code = h.code; cfg = h.cfg; myName = fixName(h.name); myG = genderOf(myName); ST = Truco.migrate(h.st);
     vsPC = !!h.pc; if (vsPC) Net.oppG = 'M';
     enterGame(); if (vsPC) setConn('ok'); if (ST) hostUpdate(); if (!vsPC) startHost();
   } else {
-    const g = LS.get('truco_guest'); role = 'guest'; code = g.code; myName = g.name; myG = genderOf(myName);
+    const g = LS.get('truco_guest'); role = 'guest'; code = g.code; myName = fixName(g.name); myG = genderOf(myName);
     enterGame(); startGuest();
   }
 };
@@ -2046,13 +2050,15 @@ function toast(t) {
 
 // ================== Anotador manual ==================
 let AN = LS.get('truco_anot', { target: 30, names: ['Thiago', 'Valentina'], pts: [0, 0] });
-if (AN.names[0] === 'Nosotros' && AN.names[1] === 'Ellos') AN.names = ['Thiago', 'Valentina'];
+const AN_SETS = [['Thiago', 'Valentina'], ['Nosotros', 'Ellos']];
+if (!AN_SETS.some(x => x[0] === AN.names[0] && x[1] === AN.names[1])) AN.names = AN_SETS[0].slice(); // solo hay dos opciones de nombres
 function renderAnot() {
   $('#anotTarget').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.v === AN.target));
   $('#anotBody').innerHTML = [0, 1].map(i => `<div class="col">
-    <input class="nm" data-an-name="${i}" value="${esc(AN.names[i])}" maxlength="14">
+    <div class="nm">${esc(AN.names[i])}</div>
     <div class="big">${AN.pts[i]}</div>${fosforos(AN.pts[i], AN.target)}
     <div class="pm"><button class="m" data-an="${i}" data-d="-1">−</button><button data-an="${i}" data-d="1">+</button></div></div>`).join('');
+  $('#anotNames').textContent = `Nombres: ${AN.names[0]} / ${AN.names[1]}`;
   LS.set('truco_anot', AN);
 }
 $('#btnAnot').onclick = () => { show('#anotScreen'); renderAnot(); };
@@ -2061,7 +2067,7 @@ $('#btnTheme').onclick = () => { nextTheme(); toast('Tema: ' + themeName()); };
 $('#btnDeck').onclick = () => { nextDeck(); toast('Mazo: ' + deckName()); };
 $('#anotBack').onclick = () => show('#home');
 $('#anotTarget').onclick = e => { const b = e.target.closest('button'); if (!b) return; AN.target = +b.dataset.v; AN.pts = AN.pts.map(p => Math.min(p, AN.target)); renderAnot(); };
-$('#anotNames').onclick = () => { AN.names = ['Thiago', 'Valentina']; renderAnot(); };
+$('#anotNames').onclick = () => { AN.names = AN_SETS[AN.names[0] === 'Thiago' ? 1 : 0].slice(); renderAnot(); }; // cambia los nombres sin tocar los puntos
 $('#anotReset').onclick = () => { if (confirm('¿Empezar de cero?')) { AN.pts = [0, 0]; renderAnot(); } };
 $('#anotBody').addEventListener('click', e => {
   const b = e.target.closest('[data-an]'); if (!b) return;
@@ -2069,10 +2075,6 @@ $('#anotBody').addEventListener('click', e => {
   AN.pts[i] = Math.max(0, Math.min(AN.target, AN.pts[i] + +b.dataset.d));
   renderAnot();
   if (AN.pts[i] === AN.target) toast(`¡Ganó ${AN.names[i]}!`);
-});
-$('#anotBody').addEventListener('input', e => {
-  const i = e.target.dataset.anName; if (i === undefined) return;
-  AN.names[+i] = e.target.value; LS.set('truco_anot', AN);
 });
 </script>
 </body>

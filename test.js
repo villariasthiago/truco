@@ -32,14 +32,17 @@ assert(T.apply(st, m, { type: 'env_e' }));
 assert(T.apply(st, o, { type: 'env_e' }));
 assert(T.apply(st, m, { type: 'quiero' }));
 assert.strictEqual(st.score[0] + st.score[1], 0); // todavia no se anoto nada
-assert.deepStrictEqual(T.actions(st, m).map(a => a.id).sort(), ['buenas', 'say']);
+assert.deepStrictEqual(T.actions(st, m).map(a => a.id), ['say']); // el que canta primero no puede decir "son buenas"
+assert(!T.apply(st, m, { type: 'buenas' }));
 assert.strictEqual(T.actions(st, o).length, 0);
 assert(!T.apply(st, o, { type: 'say' })); // no es su turno de cantar
 assert(!T.apply(st, m, { type: 'play', idx: 0 })); // no se puede jugar mientras se cantan puntos
 assert(T.apply(st, m, { type: 'say' }));
-assert(st.h.shown[m] && st.h.shown[m].cards.length === 2); // las cartas quedan en la mesa
-assert(T.apply(st, o, { type: 'say' }));
-assert.strictEqual(st.score[0], 4); // A tiene 33 contra 29
+// el otro responde solo: A tiene 33 y B 29
+assert.strictEqual(st.score[0], 4);
+assert(st.h.shown[0] && st.h.shown[0].cards.length === 2);
+assert.strictEqual(T.view(st, 1).shown.opp.cards.length, 0); // las cartas no se ven hasta que termina la mano
+assert.strictEqual(T.view(st, 1).shown.opp.label, '33');
 assert.strictEqual(st.h.env.decl, null);
 // truco, no quiero
 assert(T.apply(st, m, { type: 'truco' }));
@@ -51,31 +54,35 @@ assert.strictEqual(st.phase, 'handOver');
 assert.strictEqual(T.actions(st, 0).length, 0); // la siguiente mano es automatica
 assert(T.apply(st, 0, { type: 'next' }));
 
-// Escenario: "son buenas" del mano -> gana el pie sin mostrar nada
+// Escenario: el mano tiene menos puntos y canta; el pie lo supera y canta los suyos
 st = T.newGame({ target: 15, flor: false }, ['A', 'B']);
-st.h.cards = [[C(7, 'oro'), C(6, 'oro'), C(4, 'copa')], [C(1, 'espada'), C(5, 'basto'), C(4, 'basto')]];
 let mm = st.h.mano;
+st.h.cards[mm] = [C(7, 'oro'), C(6, 'copa'), C(4, 'basto')];  // 7
+st.h.cards[1 - mm] = [C(7, 'copa'), C(6, 'copa'), C(4, 'oro')]; // 33
 assert(T.apply(st, mm, { type: 'env_r' }));
 assert(T.apply(st, 1 - mm, { type: 'quiero' }));
-assert(T.apply(st, mm, { type: 'buenas' }));
+assert(T.apply(st, mm, { type: 'say' }));
 assert.strictEqual(st.score[1 - mm], 3);
-assert.deepStrictEqual(st.h.shown, [null, null]);
-// el pie dice "son buenas" despues de que el mano canto: gana el mano
+assert(st.h.shown[1 - mm]);
+// el pie no supera al mano: dice "son buenas" solo y no muestra nada
 st = T.newGame({ target: 15, flor: false }, ['A', 'B']);
 st.h.cards = [[C(7, 'oro'), C(6, 'oro'), C(4, 'copa')], [C(1, 'espada'), C(5, 'basto'), C(4, 'basto')]];
 mm = st.h.mano;
+st.h.cards[mm] = [C(7, 'oro'), C(6, 'oro'), C(4, 'copa')];
+st.h.cards[1 - mm] = [C(1, 'espada'), C(5, 'basto'), C(4, 'basto')];
 assert(T.apply(st, mm, { type: 'env_e' }));
 assert(T.apply(st, 1 - mm, { type: 'quiero' }));
 assert(T.apply(st, mm, { type: 'say' }));
-assert(T.apply(st, 1 - mm, { type: 'buenas' }));
 assert.strictEqual(st.score[mm], 2);
+assert.strictEqual(st.h.shown[1 - mm], null);
+assert.strictEqual(st.h.env.decl, null);
 // empate de tanto: gana el mano
 st = T.newGame({ target: 15, flor: false }, ['A', 'B']);
 st.h.cards = [[C(7, 'oro'), C(6, 'oro'), C(4, 'copa')], [C(7, 'copa'), C(6, 'copa'), C(4, 'basto')]];
 mm = st.h.mano;
 assert(T.apply(st, mm, { type: 'env_e' })); assert(T.apply(st, 1 - mm, { type: 'quiero' }));
-assert(T.apply(st, mm, { type: 'say' })); assert(T.apply(st, 1 - mm, { type: 'say' }));
-assert.strictEqual(st.score[mm], 2);
+assert(T.apply(st, mm, { type: 'say' }));
+assert.strictEqual(st.score[mm], 2); // empate: gana el mano
 // eventos
 assert(st.ev.some(e => e.k === 'pts'));
 assert(T.view(st, 0).ev.length > 0);

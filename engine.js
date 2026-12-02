@@ -188,8 +188,12 @@ const Truco = (() => {
     if (a) {
       if (1 - a.by !== p) return [];
       if (a.kind === 'decl') {
-        A.push({ id: 'say', label: `Tengo ${tanto(h.cards[p]).pts}`, kind: 'env' });
-        A.push({ id: 'buenas', label: 'Son buenas', kind: 'mazo' });
+        // El primero en cantar (el mano) tiene que cantar sus puntos, sin opción de "son buenas".
+        // El segundo no elige: si no lo supera dice "son buenas" y, si lo supera, canta los suyos.
+        const mine = tanto(h.cards[p]).pts;
+        const said = h.env.decl.said[1 - p];
+        if (p === h.mano || typeof said !== 'number' || mine > said) A.push({ id: 'say', label: `Tengo ${mine}`, kind: 'env' });
+        else A.push({ id: 'buenas', label: 'Son buenas', kind: 'mazo' });
         return A;
       }
       if (a.kind === 'flor') {
@@ -426,8 +430,11 @@ const Truco = (() => {
         h.shown[p] = { label: String(t.pts), cards: t.cards };
         log(st, `${st.names[p]}: ${t.pts}`);
         cant(st, p, String(t.pts), 'pts');
-        if (p === h.mano) d.turn = 1 - p;
-        else resolveDecl(st);
+        if (p === h.mano) {
+          d.turn = 1 - p;
+          const mine = tanto(h.cards[1 - p]).pts;
+          apply(st, 1 - p, { type: mine > t.pts ? 'say' : 'buenas' }); // responde automáticamente
+        } else resolveDecl(st);
         return true;
       }
       case 'buenas': { // "son buenas": cede el envido sin mostrar
@@ -515,6 +522,13 @@ const Truco = (() => {
       : { mine: false, text: `${st.names[a.by]} canta ${what}` };
   }
 
+  // El tanto cantado se ve como número; las cartas se muestran recién al terminar la mano
+  function shownFor(h, x) {
+    const s = h.shown[x];
+    if (!s) return null;
+    return h.result || !/^\d+$/.test(s.label) ? s : { label: s.label, cards: [] };
+  }
+
   function view(st, p) {
     const h = st.h;
     const o = 1 - p;
@@ -551,7 +565,7 @@ const Truco = (() => {
       log: st.log.slice(-40),
       logCount: st.logCount || 0,
       result: h.result ? { mine: h.result.w === p } : null,
-      shown: { me: h.shown[p], opp: h.shown[o] },
+      shown: { me: shownFor(h, p), opp: shownFor(h, o) },
       ev: (st.ev || []).map(e => ({ id: e.id, who: e.p === null ? null : e.p === p ? 'me' : 'opp', say: e.say, k: e.k, down: !!e.down, lvl: e.lvl || 0 })),
       winner: st.winner === null ? null : st.winner === p ? 'me' : 'opp',
     };
