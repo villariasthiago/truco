@@ -1112,7 +1112,7 @@ const Truco = (() => {
       const card = h.cards[p][idx];
       r.c[p] = { card, down, idx };
       h.played[p].push(idx);
-      cant(st, p, '', 'card', { down });
+      cant(st, p, '', 'card', { down, n: h.played[p].length });
       log(st, down ? `${st.names[p]} tira una carta tapada` : `${st.names[p]} tira el ${cardName(card)}`);
       if (r.c[0] && r.c[1]) {
         const v0 = r.c[0].down ? 0 : rank(r.c[0].card);
@@ -1425,6 +1425,7 @@ const Sfx = {
     try {
       if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
       if (this.ctx.state === 'suspended') this.ctx.resume();
+      this.load();
     } catch {}
   },
   noise(dur, o = {}) {
@@ -1445,11 +1446,33 @@ const Sfx = {
     g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.03);
   },
-  card(down) { // carta que cae sobre la mesa
+  cardSynth(down) { // carta que cae sobre la mesa (sintético)
     this.noise(0.09, { freq: down ? 1200 : 2300, q: 0.7, gain: 0.6 });
     this.thump(150, 55, 0.09, 0.4);
   },
-  deal() { // reparto: se mezclan y caen 6 cartas
+  // Sonidos grabados (carpeta sonidos/). Si no cargan, se usan los sintéticos de arriba.
+  files: {}, // nombre -> AudioBuffer
+  load() {
+    const c = this.ctx; if (!c || this._loading) return; this._loading = true;
+    ['entrelazandose', 'mezclar', 'jugar-carta', 'tirar-en-mesa', 'repartir-una'].forEach(n =>
+      fetch(`sonidos/${n}.mp3`).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => c.decodeAudioData(b, ok, no)))
+        .then(buf => { this.files[n] = buf; }).catch(() => {}));
+  },
+  play(n, gain = 0.9) {
+    const c = this.ctx, b = this.files[n]; if (!c || !this.sound || !b) return false;
+    const src = c.createBufferSource(), g = c.createGain(); g.gain.value = gain;
+    src.buffer = b; src.connect(g); g.connect(c.destination); src.start();
+    return true;
+  },
+  pickOne(a) { return a[Math.floor(Math.random() * a.length)]; },
+  card(down, n) { // carta que se tira: 1ª y 2ª al azar entre dos sonidos, la última (3ª) distinta
+    const f = n >= 3 ? 'repartir-una' : this.pickOne(['tirar-en-mesa', 'jugar-carta']);
+    if (!this.play(f)) this.cardSynth(down);
+  },
+  deal() { // reparto: suena que se mezclan (al azar, no alternado) y listo
+    if (!this.play(this.pickOne(['entrelazandose', 'mezclar']))) this.dealSynth();
+  },
+  dealSynth() {
     this.noise(0.5, { freq: 900, q: 0.5, gain: 0.18 });
     for (let i = 0; i < 6; i++) this.noise(0.05, { freq: 3600, q: 1, gain: 0.35, delay: 0.25 + i * 0.22 });
   },
@@ -1694,7 +1717,7 @@ function processEvents(v) {
 }
 function fire(e) {
   if (e.k === 'deal') return Sfx.deal();
-  if (e.k === 'card') return Sfx.card(e.down);
+  if (e.k === 'card') return Sfx.card(e.down, e.n);
   if (e.k === 'truco') Sfx.knock();
   showSay(e.who, e.say, e.k);
   Sfx.speak(e.say, e.who);

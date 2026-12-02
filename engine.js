@@ -323,7 +323,7 @@ const Truco = (() => {
       const card = h.cards[p][idx];
       r.c[p] = { card, down, idx };
       h.played[p].push(idx);
-      cant(st, p, '', 'card', { down });
+      cant(st, p, '', 'card', { down, n: h.played[p].length });
       log(st, down ? `${st.names[p]} tira una carta tapada` : `${st.names[p]} tira el ${cardName(card)}`);
       if (r.c[0] && r.c[1]) {
         const v0 = r.c[0].down ? 0 : rank(r.c[0].card);
