@@ -10,3 +10,11 @@ Truco argentino para jugar online de a dos, desde el celular.
 - Incluye anotador con fosforitos para jugar en persona.
 
 `engine.js` tiene las reglas (también incrustadas en `index.html`). Tests: `node test.js`.
+
+## Modo contra la PC
+Desde el inicio, **Jugar contra la PC (prueba)** arranca una partida sin red ni segundo celu (`bot.js`).
+
+## Mazos
+Se elige en 🃏 Mazo (inicio o menú): `cartas/canabal/` y `cartas/franko/` (pixel art) o el mazo dibujado en SVG.
+
+Créditos: arte de cartas de Jose Angel Canabal y Fran-Ko (itch.io).

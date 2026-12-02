@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#0e1116">
 <title>Truco</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="bot.js"></script>
 <style>
 :root{
   --bg:#0e1116;--panel:#171b23;--panel2:#1f2430;--line:#2a3140;--txt:#e9ecf2;--mut:#8b93a5;
@@ -41,8 +42,8 @@ input.inp:focus{border-color:var(--acc)}
 .row>*{flex:1}
 .row>.btn{margin-top:0}
 .code-inp{text-transform:uppercase;letter-spacing:6px;text-align:center;font-weight:700}
-.links{display:flex;gap:10px;margin-top:4px}
-.links button{flex:1;background:transparent;border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--mut)}
+.links{display:flex;gap:8px;margin-top:4px}
+.links button{flex:1;min-width:0;background:transparent;border:1px solid var(--line);border-radius:12px;padding:12px 4px;color:var(--mut);font-size:.82rem}
 
 /* ---- Juego ---- */
 #game{flex:1;display:flex;flex-direction:column;background:radial-gradient(120% 70% at 50% 45%,var(--tbl1) 0%,var(--tbl2) 75%);min-height:0}
@@ -61,21 +62,21 @@ input.inp:focus{border-color:var(--acc)}
 .opp .who{font-weight:600;display:flex;align-items:center;gap:6px}
 .opp .backs{display:flex}
 .opp .backs .mini{width:30px;margin-left:-10px;filter:drop-shadow(0 2px 3px #0008)}
-.mini svg{display:block;width:100%}
+.mini svg,.mini img{display:block;width:100%}
 .turn-dot{width:8px;height:8px;border-radius:50%;background:var(--acc2);box-shadow:0 0 8px var(--acc2)}
 .mesa{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;padding:2px 10px;min-height:0}
 .bazas{display:flex;justify-content:center;gap:10px}
 .baza{display:flex;flex-direction:column;align-items:center;gap:5px;width:calc(var(--cw)*.7)}
 .slot{width:100%;aspect-ratio:2/3;border-radius:9px;border:1.5px dashed #ffffff16;position:relative}
-.slot svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 3px 6px #0009)}
+.slot svg,.slot img{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 3px 6px #0009)}
 .baza .res{font-size:.68rem;height:14px;color:var(--mut);font-weight:600}
 .res.me{color:var(--yes)}.res.opp{color:var(--no)}
-.slot.lose svg{opacity:.55}
+.slot.lose svg,.slot.lose img{opacity:.55}
 .down-tag{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);font-size:.6rem;background:#000a;padding:1px 6px;border-radius:6px;z-index:2}
 .tanto-row{display:flex;align-items:center;justify-content:center;gap:10px;min-height:0}
 .tcards{display:flex;gap:5px}
 .tcard{width:calc(var(--cw)*.4)}
-.tcard svg{display:block;width:100%;filter:drop-shadow(0 3px 5px #0009)}
+.tcard svg,.tcard img{display:block;width:100%;filter:drop-shadow(0 3px 5px #0009)}
 .tlab{font-weight:800;font-size:.95rem;padding:4px 10px;border-radius:10px;background:#000a;border:1px solid var(--line)}
 .tanto-row.me .tlab{color:var(--env)}
 .tanto-row.opp .tlab{color:#ffb86b}
@@ -96,7 +97,7 @@ input.inp:focus{border-color:var(--acc)}
 .mine-info{display:flex;justify-content:center;gap:8px;font-size:.75rem;color:var(--mut);padding-bottom:4px}
 .hand{display:flex;justify-content:center;gap:8px;padding:6px 10px 10px;padding-bottom:calc(10px + env(safe-area-inset-bottom));position:relative;min-height:calc(var(--cw)*1.5 + 28px)}
 .hcard{width:var(--cw);aspect-ratio:2/3;position:relative;transition:transform .18s;border-radius:10px;user-select:none;-webkit-user-select:none}
-.hcard svg{display:block;width:100%;height:100%;filter:drop-shadow(0 4px 8px #000a);pointer-events:none}
+.hcard svg,.hcard img{display:block;width:100%;height:100%;filter:drop-shadow(0 4px 8px #000a);pointer-events:none}
 .hcard.sel{transform:translateY(-18px)}
 .hcard.dis{opacity:.88}
 .playbar{position:absolute;left:50%;transform:translateX(-50%);top:-48px;display:flex;gap:8px;z-index:5}
@@ -168,6 +169,9 @@ input.inp:focus{border-color:var(--acc)}
 .reg-body mark{background:#ffd24a;color:#1b1b1b;border-radius:3px;padding:0 2px}
 .reg-src{color:var(--mut);font-size:.78rem;margin-top:18px}
 .reg-empty{color:var(--mut);text-align:center;margin-top:40px}
+.hcard img,.slot img{object-fit:contain;image-rendering:pixelated}
+.cimg{-webkit-user-drag:none;user-select:none}
+.credits{color:var(--mut);font-size:.74rem;text-align:center;margin:14px 0 4px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -192,6 +196,7 @@ input.inp:focus{border-color:var(--acc)}
     <div class="seg" id="segTarget"><button data-v="15">A 15</button><button data-v="30" class="on">A 30</button></div>
     <div class="seg" id="segFlor"><button data-v="1" class="on">Con flor</button><button data-v="0">Sin flor</button></div>
     <button class="btn" id="btnCreate">Crear y obtener código</button>
+    <button class="btn sec" id="btnPC" style="margin-top:10px">🤖 Jugar contra la PC (prueba)</button>
   </div>
   <div class="card-box">
     <h3>Unirme con código</h3>
@@ -204,7 +209,9 @@ input.inp:focus{border-color:var(--acc)}
     <button id="btnAnot">🔥 Anotador</button>
     <button id="btnRules">📖 Reglamento</button>
     <button id="btnTheme">🎨 Tema</button>
+    <button id="btnDeck">🃏 Mazo</button>
   </div>
+  <p class="credits">Cartas pixel art: Jose Angel Canabal y Fran-Ko (itch.io)</p>
 </div>
 
 <!-- JUEGO -->
@@ -1362,8 +1369,26 @@ const LS = {
   del(k) { try { localStorage.removeItem(k); } catch {} },
 };
 $('#defs').innerHTML = Cards.sheet();
-const cardSVG = c => Cards.svg(c);
-const backSVG = () => Cards.backSvg();
+// ================== Mazos ==================
+const DECKS = [['canabal', 'Pixel · Canabal'], ['franko', 'Pixel · Fran-Ko'], ['clasico', 'Clásico dibujado']];
+let deck = LS.get('truco_deck', 'canabal');
+if (!DECKS.some(d => d[0] === deck)) deck = 'canabal';
+const deckName = () => DECKS.find(d => d[0] === deck)[1];
+const SUIT_N = { oro: 'oro', copa: 'copa', espada: 'espada', basto: 'basto' };
+const cardSVG = c => deck === 'clasico' ? Cards.svg(c) : `<img class="cimg" src="cartas/${deck}/${SUIT_N[c.s]}-${c.n}.png" alt="" draggable="false">`;
+const backSVG = () => deck === 'clasico' ? Cards.backSvg() : `<img class="cimg" src="cartas/${deck}/dorso.png" alt="" draggable="false">`;
+function preloadDeck() {
+  if (deck === 'clasico') return;
+  const add = f => { const i = new Image(); i.src = `cartas/${deck}/${f}.png`; };
+  add('dorso'); for (const s of Object.keys(SUIT_N)) for (const n of [1, 2, 3, 4, 5, 6, 7, 10, 11, 12]) add(`${s}-${n}`);
+}
+function nextDeck() {
+  const i = DECKS.findIndex(d => d[0] === deck);
+  deck = DECKS[(i + 1) % DECKS.length][0];
+  LS.set('truco_deck', deck); preloadDeck();
+  if (typeof V !== 'undefined' && V && role) render();
+}
+preloadDeck();
 
 // ================== Temas ==================
 const THEMES = [['oscuro', 'Oscuro'], ['pano', 'Paño verde'], ['color', 'Colorido']];
@@ -1512,6 +1537,7 @@ syncWho();
 
 // ================== Red ==================
 const Net = { peer: null, conn: null, bc: null, lastSeen: 0 };
+let vsPC = false, botTimer = null;
 function send(m) {
   if (USE_BC) { Net.bc && Net.bc.postMessage({ to: role === 'host' ? 'guest' : 'host', d: m }); return; }
   if (Net.conn && Net.conn.open) try { Net.conn.send(m); } catch {}
@@ -1579,7 +1605,7 @@ function guestConnect() {
 
 // latido + reconexión
 setInterval(() => {
-  if (!role) return;
+  if (!role || vsPC) return;
   send({ t: 'ping' });
   if (connState === 'ok' && Date.now() - Net.lastSeen > 13000) {
     setConn('off');
@@ -1588,7 +1614,7 @@ setInterval(() => {
   if (role === 'guest' && !USE_BC && connState !== 'ok' && (!Net.conn || !Net.conn.open)) guestConnect();
 }, 4000);
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible' || !role || USE_BC) return;
+  if (document.visibilityState !== 'visible' || !role || USE_BC || vsPC) return;
   const p = Net.peer;
   if (p && !p.destroyed && p.disconnected) try { p.reconnect(); } catch {}
   if (role === 'guest') setTimeout(guestConnect, 600);
@@ -1615,11 +1641,27 @@ function onGuestMsg(m) {
   else if (m.t === 'chat') showChat(m.m, false);
 }
 function hostUpdate() {
-  LS.set('truco_host', { code, cfg, name: myName, st: ST });
+  LS.set('truco_host', { code, cfg, name: myName, st: ST, pc: vsPC });
   V = Truco.view(ST, 0);
   render();
-  send({ t: 'view', v: Truco.view(ST, 1), g: myG });
+  if (!vsPC) send({ t: 'view', v: Truco.view(ST, 1), g: myG });
   scheduleDeal();
+  botSchedule();
+}
+// Rival de la PC: juega como jugador 1 desde este mismo celu, sin red
+function botSchedule() {
+  if (!vsPC || botTimer || !ST || ST.phase !== 'playing' || typeof Bot === 'undefined') return;
+  const a = Bot.decide(ST, 1);
+  if (!a) return;
+  const wait = params.has('fast') ? 120 : 1100 + Math.random() * 1100;
+  botTimer = setTimeout(() => {
+    botTimer = null;
+    if (!vsPC || !ST) return;
+    let act = Bot.decide(ST, 1);
+    if (!act) return;
+    if (!Truco.apply(ST, 1, act)) { act = Bot.fallback(ST, 1); if (!act || !Truco.apply(ST, 1, act)) return; }
+    hostUpdate();
+  }, wait);
 }
 // Después de cada mano, se reparte sola tras una pausa corta (suspenso)
 function scheduleDeal() {
@@ -1700,10 +1742,21 @@ $('#btnJoin').onclick = () => {
   LS.set('truco_guest', { code, name: myName });
   enterGame(); startGuest();
 };
+$('#btnPC').onclick = () => {
+  if (typeof Bot === 'undefined') return toast('No se pudo cargar la PC, recargá la página');
+  if (!needName()) return;
+  role = 'host'; vsPC = true; code = 'PC';
+  cfg = { target: +segVal('#segTarget'), flor: segVal('#segFlor') === '1' };
+  ST = Truco.newGame(cfg, [myName, 'La PC']);
+  Net.oppG = 'M';
+  LS.set('truco_host', { code, cfg, name: myName, st: ST, pc: true });
+  LS.del('truco_guest');
+  enterGame(); setConn('ok'); hostUpdate();
+};
 function resumeOptions() {
   const h = LS.get('truco_host', null), g = LS.get('truco_guest', null);
   let html = '';
-  if (h && h.code) html += `<button class="btn" data-resume="host">▶ Retomar sala ${esc(h.code)}${h.st ? ` (${h.st.score[0]}-${h.st.score[1]})` : ''}</button>`;
+  if (h && h.code) html += `<button class="btn" data-resume="host">▶ ${h.pc ? 'Retomar partida contra la PC' : 'Retomar sala ' + esc(h.code)}${h.st ? ` (${h.st.score[0]}-${h.st.score[1]})` : ''}</button>`;
   if (g && g.code) html += `<button class="btn" data-resume="guest">▶ Volver a la sala ${esc(g.code)}</button>`;
   $('#resumeBox').innerHTML = html ? `<div class="card-box">${html}<button class="btn sec" data-resume="clear" style="margin-top:10px">Descartar</button></div>` : '';
 }
@@ -1713,7 +1766,8 @@ $('#resumeBox').onclick = e => {
   if (t === 'clear') { LS.del('truco_host'); LS.del('truco_guest'); return resumeOptions(); }
   if (t === 'host') {
     const h = LS.get('truco_host'); role = 'host'; code = h.code; cfg = h.cfg; myName = h.name; myG = genderOf(myName); ST = Truco.migrate(h.st);
-    enterGame(); if (ST) hostUpdate(); startHost();
+    vsPC = !!h.pc; if (vsPC) Net.oppG = 'M';
+    enterGame(); if (vsPC) setConn('ok'); if (ST) hostUpdate(); if (!vsPC) startHost();
   } else {
     const g = LS.get('truco_guest'); role = 'guest'; code = g.code; myName = g.name; myG = genderOf(myName);
     enterGame(); startGuest();
@@ -1733,7 +1787,7 @@ function leaveGame() {
   try { Net.peer && Net.peer.destroy(); } catch {}
   try { Net.bc && Net.bc.close(); } catch {}
   Net.peer = Net.conn = Net.bc = null;
-  clearTimeout(dealTimer); dealTimer = null;
+  clearTimeout(dealTimer); dealTimer = null; clearTimeout(botTimer); botTimer = null; vsPC = false;
   try { speechSynthesis.cancel(); } catch {}
   $('#fx').innerHTML = '';
   role = null; V = null; ST = null;
@@ -1897,17 +1951,19 @@ $('#overlay').addEventListener('click', e => {
     if (k === 'sound') { Sfx.sound = !Sfx.sound; LS.set('truco_sound', Sfx.sound); openMenu(); }
     if (k === 'voice') { Sfx.voice = !Sfx.voice; LS.set('truco_voice', Sfx.voice); if (!Sfx.voice) try { speechSynthesis.cancel(); } catch {} openMenu(); }
     if (k === 'theme') { nextTheme(); openMenu(); }
+    if (k === 'deck') { nextDeck(); openMenu(); }
   }
 });
 function openMenu() {
-  sheet(`<button class="x">✕</button><h2>Sala ${esc(code || '')}</h2>
-    <p style="color:var(--mut);margin-top:0">Conexión: ${connState === 'ok' ? '🟢 conectados' : connState === 'wait' ? '🟡 esperando' : '🔴 reconectando'}</p>
-    <button class="btn" data-menu="share">Compartir invitación</button>
+  sheet(`<button class="x">✕</button><h2>${vsPC ? 'Contra la PC' : 'Sala ' + esc(code || '')}</h2>
+    ${vsPC ? '' : `<p style="color:var(--mut);margin-top:0">Conexión: ${connState === 'ok' ? '🟢 conectados' : connState === 'wait' ? '🟡 esperando' : '🔴 reconectando'}</p>
+    <button class="btn" data-menu="share">Compartir invitación</button>`}
     <div class="row" style="margin-top:10px">
       <button class="btn sec" data-menu="sound">${Sfx.sound ? '🔊 Sonido: sí' : '🔇 Sonido: no'}</button>
       <button class="btn sec" data-menu="voice">${Sfx.voice ? '🗣️ Voces: sí' : '🤐 Voces: no'}</button>
     </div>
     <button class="btn sec" data-menu="theme">🎨 Tema: ${themeName()}</button>
+    <button class="btn sec" data-menu="deck">🃏 Mazo: ${deckName()}</button>
     <button class="btn sec" data-menu="rules">📖 Reglamento ASART</button>
     <button class="btn sec" data-menu="leave">Salir (la partida queda guardada)</button>`);
 }
@@ -2002,6 +2058,7 @@ function renderAnot() {
 $('#btnAnot').onclick = () => { show('#anotScreen'); renderAnot(); };
 $('#btnRules').onclick = () => openRules();
 $('#btnTheme').onclick = () => { nextTheme(); toast('Tema: ' + themeName()); };
+$('#btnDeck').onclick = () => { nextDeck(); toast('Mazo: ' + deckName()); };
 $('#anotBack').onclick = () => show('#home');
 $('#anotTarget').onclick = e => { const b = e.target.closest('button'); if (!b) return; AN.target = +b.dataset.v; AN.pts = AN.pts.map(p => Math.min(p, AN.target)); renderAnot(); };
 $('#anotNames').onclick = () => { AN.names = ['Thiago', 'Valentina']; renderAnot(); };
