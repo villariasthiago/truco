@@ -26,8 +26,11 @@ Se ve en el inicio si el otro está conectado (mismo Supabase del Planificador).
 ## Historial
 Las partidas **online** y las del **anotador** entre Thiago y Valentina se guardan solas en Supabase (tabla `partidas`, mismo proyecto que el Planificador) y se ven en 📊 Historial: online, anotador y total. 🗑 *Quitar* saca una partida del conteo pero queda guardada y se puede restaurar. La tabla se crea una sola vez con `supabase-partidas.sql`.
 
+## Ícono
+`icono.svg` (y sus PNG) es el logo: pestaña del navegador, ícono de la compu y de "instalar como app" (`manifest.webmanifest`).
+
 ## Desde el Planificador
-El Planificador abre el truco con `?auto=host|join&sala=CODIGO&nombre=Thiago|Valentina`: crea o se une a la sala sin preguntar quién es.
+El Planificador también muestra el historial debajo de los juegos. Abre el truco con `?auto=host|join&sala=CODIGO&nombre=Thiago|Valentina`: crea o se une a la sala sin preguntar quién es.
 
 ## Mazos
 Se elige en 🃏 Mazo (inicio o menú): `cartas/canabal/` y `cartas/franko/` (pixel art, en el tema Verde). El Jardín usa siempre el mazo dibujado en SVG.
