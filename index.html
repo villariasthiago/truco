@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#a9e49f">
 <title>Truco</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="nube.js"></script>
 <script src="bot.js"></script>
 <style>
 :root{
@@ -14,8 +16,7 @@
   --tbl1:#1a2230;--tbl2:#0e1116;
   --cw:clamp(78px,24vw,108px);
 }
-#app[data-theme=pano]{--bg:#0a1f14;--panel:#12301f;--panel2:#194029;--line:#2f5c43;--txt:#f3f1e6;--mut:#9fb8a7;--acc:#e0b24a;--acc2:#8fe0b0;--tbl1:#23744a;--tbl2:#0a2a1a}
-#app[data-theme=color]{--bg:#150d2e;--panel:#221648;--panel2:#2c1d5c;--line:#43337a;--txt:#f4f0ff;--mut:#a99ccf;--acc:#ff6fc1;--acc2:#5fe3c8;--tbl1:#42298c;--tbl2:#140b30}
+#app[data-theme=verde]{--bg:#0a1f14;--panel:#12301f;--panel2:#194029;--line:#2f5c43;--txt:#f3f1e6;--mut:#9fb8a7;--acc:#e0b24a;--acc2:#8fe0b0;--tbl1:#23744a;--tbl2:#0a2a1a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none;touch-action:manipulation}
 body{display:flex;justify-content:center;background:#0b0d12}
@@ -35,7 +36,7 @@ input.inp:focus{border-color:var(--acc)}
 .seg button{flex:1;padding:10px;border-radius:9px;background:transparent;color:var(--mut);font-weight:600}
 .seg button.on{background:var(--acc);color:#fff}
 .btn{display:block;width:100%;padding:14px;border-radius:14px;background:var(--acc);color:#fff;font-weight:700;font-size:1.05rem}
-#app[data-theme=pano] .btn:not(.sec),#app[data-theme=pano] .seg button.on{color:#1b1405}
+#app[data-theme=verde] .btn:not(.sec),#app[data-theme=verde] .seg button.on{color:#1b1405}
 .btn.sec{background:var(--panel2);border:1px solid var(--line);color:var(--txt)}
 .btn+.btn{margin-top:10px}
 .row{display:flex;gap:10px}
@@ -174,6 +175,8 @@ input.inp:focus{border-color:var(--acc)}
 .credits{color:var(--mut);font-size:.74rem;text-align:center;margin:14px 0 4px;line-height:1.5}
 </style>
 <link rel="stylesheet" href="jardin.css">
+<link rel="stylesheet" href="verde.css">
+<link rel="stylesheet" href="extras.css">
 </head>
 <body>
 <div id="app" data-theme="jardin">
@@ -184,6 +187,7 @@ input.inp:focus{border-color:var(--acc)}
   <h1>Truco<span>.</span></h1>
   <p class="sub">Para jugar de a dos, cada uno en su celu.</p>
   <p class="dedic">Para Valentina 🌹</p>
+  <div id="presBox" class="pres"></div>
   <div id="resumeBox"></div>
   <div class="card-box">
     <label class="lbl">¿Quién sos?</label>
@@ -205,6 +209,7 @@ input.inp:focus{border-color:var(--acc)}
   </div>
   <div class="links">
     <button id="btnAnot">🔥 Anotador</button>
+    <button id="btnHist">📊 Historial</button>
     <button id="btnRules">📖 Reglamento</button>
     <button id="btnTheme">🎨 Tema</button>
     <button id="btnDeck">🃏 Mazo</button>
@@ -226,12 +231,22 @@ input.inp:focus{border-color:var(--acc)}
   <div class="row" style="margin-top:14px;flex:none"><button class="btn sec" id="anotReset">Nuevo partido</button><button class="btn sec" id="anotNames"></button></div>
 </div>
 
+<!-- HISTORIAL -->
+<div id="histScreen" class="screen hidden">
+  <div class="row" style="align-items:center;margin-bottom:12px;flex:none">
+    <button class="icon-btn" id="histBack" style="flex:none">←</button>
+    <h2 style="margin:0;flex:1">Historial</h2>
+  </div>
+  <div id="histBody"></div>
+</div>
+
 <!-- REGLAMENTO -->
 <div id="regScreen" class="hidden">
   <div class="reg-top"><button class="icon-btn" id="regBack">←</button><input id="regQ" class="inp" placeholder="Buscar en el reglamento (flor, mazo, falta envido…)" autocomplete="off"></div>
   <div class="reg-idx" id="regIdx"></div>
   <div class="reg-body" id="regBody"></div>
 </div>
+<div id="whoGate" class="hidden"></div>
 <div id="overlay"></div>
 <div id="fx"></div>
 <div class="toast-wrap" id="toasts"></div>
@@ -1380,41 +1395,48 @@ const LS = {
   del(k) { try { localStorage.removeItem(k); } catch {} },
 };
 $('#defs').innerHTML = Cards.sheet();
-// ================== Mazos ==================
-const DECKS = [['canabal', 'Pixel · Canabal'], ['franko', 'Pixel · Fran-Ko'], ['clasico', 'Clásico dibujado']];
+// ================== Temas y mazos ==================
+// Solo hay dos temas: VERDE (pixel art, con las cartas pixel) y JARDÍN (flores y mariposas, con cartas dibujadas).
+// Thiago arranca con Verde y Valentina con Jardín; después cada uno puede cambiar y se acuerda por persona.
+const THEMES = [['verde', 'Verde pixel 🟩'], ['jardin', 'Jardín 🌹']];
+const temaPorDefecto = n => (n === 'Valentina' ? 'jardin' : 'verde');
+const themeKey = n => 'truco_tema_' + n;
+const themeOf = n => { const t = LS.get(themeKey(n), null); return THEMES.some(x => x[0] === t) ? t : temaPorDefecto(n); };
+let theme = themeOf(LS.get('truco_name', '') === 'Valentina' ? 'Valentina' : 'Thiago');
+const dibujado = () => theme === 'jardin';   // el Jardín usa las cartas dibujadas
+
+const DECKS = [['canabal', 'Pixel · Canabal'], ['franko', 'Pixel · Fran-Ko']];
 let deck = LS.get('truco_deck', 'canabal');
 if (!DECKS.some(d => d[0] === deck)) deck = 'canabal';
-const deckName = () => DECKS.find(d => d[0] === deck)[1];
+const deckName = () => (dibujado() ? 'Dibujado (Jardín)' : DECKS.find(d => d[0] === deck)[1]);
 const SUIT_N = { oro: 'oro', copa: 'copa', espada: 'espada', basto: 'basto' };
-const cardSVG = c => deck === 'clasico' ? Cards.svg(c) : `<img class="cimg" src="cartas/${deck}/${SUIT_N[c.s]}-${c.n}.png" alt="" draggable="false">`;
-const backSVG = () => deck === 'clasico' ? Cards.backSvg() : `<img class="cimg" src="cartas/${deck}/dorso.png" alt="" draggable="false">`;
+const cardSVG = c => dibujado() ? Cards.svg(c) : `<img class="cimg" src="cartas/${deck}/${SUIT_N[c.s]}-${c.n}.png" alt="" draggable="false">`;
+const backSVG = () => dibujado() ? Cards.backSvg() : `<img class="cimg" src="cartas/${deck}/dorso.png" alt="" draggable="false">`;
 function preloadDeck() {
-  if (deck === 'clasico') return;
+  if (dibujado()) return;
   const add = f => { const i = new Image(); i.src = `cartas/${deck}/${f}.png`; };
   add('dorso'); for (const s of Object.keys(SUIT_N)) for (const n of [1, 2, 3, 4, 5, 6, 7, 10, 11, 12]) add(`${s}-${n}`);
 }
 function nextDeck() {
+  if (dibujado()) return false; // en el Jardín las cartas son siempre las dibujadas
   const i = DECKS.findIndex(d => d[0] === deck);
   deck = DECKS[(i + 1) % DECKS.length][0];
   LS.set('truco_deck', deck); preloadDeck();
   if (typeof V !== 'undefined' && V && role) render();
+  return true;
 }
-preloadDeck();
-
-// ================== Temas ==================
-const THEMES = [['jardin', 'Jardín 🌹'], ['oscuro', 'Oscuro'], ['pano', 'Paño verde'], ['color', 'Colorido']];
-// clave nueva (v2): así todos arrancan con el Jardín y después cada uno elige el que quiera
-let theme = LS.get('truco_theme2', 'jardin');
 function applyTheme() {
-  if (!THEMES.some(t => t[0] === theme)) theme = 'jardin';
+  if (!THEMES.some(t => t[0] === theme)) theme = 'verde';
   $('#app').dataset.theme = theme;
   const m = document.querySelector('meta[name=theme-color]');
-  if (m) m.content = { jardin: '#a9e49f', oscuro: '#0e1116', pano: '#0a1f14', color: '#150d2e' }[theme];
+  if (m) m.content = { verde: '#0a1f14', jardin: '#a9e49f' }[theme];
+  preloadDeck();
 }
 function nextTheme() {
   const i = THEMES.findIndex(t => t[0] === theme);
   theme = THEMES[(i + 1) % THEMES.length][0];
-  LS.set('truco_theme2', theme); applyTheme();
+  LS.set(themeKey(typeof myName === 'string' ? myName : 'Thiago'), theme); applyTheme();
+  if (typeof V !== 'undefined' && V && role) render();
 }
 applyTheme();
 const themeName = () => THEMES.find(t => t[0] === theme)[1];
@@ -1588,7 +1610,7 @@ function startHost() {
   }
   const peer = new Peer(PREFIX + code);
   Net.peer = peer;
-  peer.on('open', () => setConn(Net.conn && Net.conn.open ? 'ok' : 'wait'));
+  peer.on('open', () => { setConn(Net.conn && Net.conn.open ? 'ok' : 'wait'); if (window.avisarPlanner) avisarPlanner('esperando'); });
   peer.on('connection', c => {
     if (Net.conn && Net.conn !== c) try { Net.conn.close(); } catch {}
     Net.conn = c;
@@ -1672,6 +1694,7 @@ function onGuestMsg(m) {
   else if (m.t === 'chat') showChat(m.m, false);
 }
 function hostUpdate() {
+  if (window.registrarOnline) registrarOnline(ST);
   LS.set('truco_host', { code, cfg, name: myName, st: ST, pc: vsPC });
   V = Truco.view(ST, 0);
   render();
@@ -1759,6 +1782,7 @@ $('#btnCreate').onclick = () => {
   if (!needName()) return;
   role = 'host'; code = newCode();
   cfg = { target: +segVal('#segTarget'), flor: segVal('#segFlor') === '1' };
+  LS.set('truco_cfg', cfg);
   ST = null;
   LS.set('truco_host', { code, cfg, name: myName, st: null });
   LS.del('truco_guest');
@@ -1796,10 +1820,12 @@ $('#resumeBox').onclick = e => {
   if (t === 'clear') { LS.del('truco_host'); LS.del('truco_guest'); return resumeOptions(); }
   if (t === 'host') {
     const h = LS.get('truco_host'); role = 'host'; code = h.code; cfg = h.cfg; myName = fixName(h.name); myG = genderOf(myName); ST = Truco.migrate(h.st);
+    if (window.setIdentidad) setIdentidad(myName);
     vsPC = !!h.pc; if (vsPC) Net.oppG = 'M';
     enterGame(); if (vsPC) setConn('ok'); if (ST) hostUpdate(); if (!vsPC) startHost();
   } else {
     const g = LS.get('truco_guest'); role = 'guest'; code = g.code; myName = fixName(g.name); myG = genderOf(myName);
+    if (window.setIdentidad) setIdentidad(myName);
     enterGame(); startGuest();
   }
 };
@@ -1808,7 +1834,7 @@ resumeOptions();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !USE_BC) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 function show(id) {
-  ['#home', '#game', '#anotScreen', '#regScreen'].forEach(s => $(s).classList.toggle('hidden', s !== id));
+  ['#home', '#game', '#anotScreen', '#regScreen', '#histScreen'].forEach(s => $(s).classList.toggle('hidden', s !== id));
 }
 function enterGame() { show('#game'); V = null; seenPlayed = new Set(); lastEv = null; lastHandNo = null; render(); }
 function leaveGame() {
@@ -1981,7 +2007,8 @@ $('#overlay').addEventListener('click', e => {
     if (k === 'sound') { Sfx.sound = !Sfx.sound; LS.set('truco_sound', Sfx.sound); openMenu(); }
     if (k === 'voice') { Sfx.voice = !Sfx.voice; LS.set('truco_voice', Sfx.voice); if (!Sfx.voice) try { speechSynthesis.cancel(); } catch {} openMenu(); }
     if (k === 'theme') { nextTheme(); openMenu(); }
-    if (k === 'deck') { nextDeck(); openMenu(); }
+    if (k === 'deck') { if (!nextDeck()) toast('El Jardín usa las cartas dibujadas'); openMenu(); }
+    if (k === 'hist') { closeSheet(); if (window.abrirHistorial) abrirHistorial(); }
   }
 });
 function openMenu() {
@@ -1994,6 +2021,7 @@ function openMenu() {
     </div>
     <button class="btn sec" data-menu="theme">🎨 Tema: ${themeName()}</button>
     <button class="btn sec" data-menu="deck">🃏 Mazo: ${deckName()}</button>
+    <button class="btn sec" data-menu="hist">📊 Historial</button>
     <button class="btn sec" data-menu="rules">📖 Reglamento ASART</button>
     <button class="btn sec" data-menu="leave">Salir (la partida queda guardada)</button>`);
 }
@@ -2090,19 +2118,21 @@ function renderAnot() {
 $('#btnAnot').onclick = () => { show('#anotScreen'); renderAnot(); };
 $('#btnRules').onclick = () => openRules();
 $('#btnTheme').onclick = () => { nextTheme(); toast('Tema: ' + themeName()); };
-$('#btnDeck').onclick = () => { nextDeck(); toast('Mazo: ' + deckName()); };
+$('#btnDeck').onclick = () => { if (!nextDeck()) return toast('El Jardín usa las cartas dibujadas (los pixel están en Verde)'); toast('Mazo: ' + deckName()); };
 $('#anotBack').onclick = () => show('#home');
 $('#anotTarget').onclick = e => { const b = e.target.closest('button'); if (!b) return; AN.target = +b.dataset.v; AN.pts = AN.pts.map(p => Math.min(p, AN.target)); renderAnot(); };
 $('#anotNames').onclick = () => { AN.names = AN_SETS[AN.names[0] === 'Thiago' ? 1 : 0].slice(); renderAnot(); }; // cambia los nombres sin tocar los puntos
-$('#anotReset').onclick = () => { if (confirm('¿Empezar de cero?')) { AN.pts = [0, 0]; renderAnot(); } };
+$('#anotReset').onclick = () => { if (confirm('¿Empezar de cero?')) { AN.pts = [0, 0]; AN.gid = null; renderAnot(); } };
 $('#anotBody').addEventListener('click', e => {
   const b = e.target.closest('[data-an]'); if (!b) return;
   const i = +b.dataset.an;
   AN.pts[i] = Math.max(0, Math.min(AN.target, AN.pts[i] + +b.dataset.d));
   renderAnot();
   if (AN.pts[i] === AN.target) toast(`¡Ganó ${AN.names[i]}!`);
+  if (window.registrarAnotador) registrarAnotador();
 });
 </script>
 <script src="jardin.js"></script>
+<script src="extras.js"></script>
 </body>
 </html>

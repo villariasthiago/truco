@@ -1,0 +1,197 @@
+// Extras del truco (se carga al final, después del juego):
+//  - "¿Quién sos?" cada vez que se abre (salvo que llegue desde el Planificador, que ya sabe quién es)
+//  - presencia (si el otro está conectado), igual que en el Planificador
+//  - historial de partidas online y del anotador (Thiago vs Valentina), guardado en el Supabase del Planificador
+//  - enlace con el Planificador (invitación automática: ?auto=host|join&sala=CODIGO&nombre=Thiago)
+(() => {
+  const NOMBRES = ['Thiago', 'Valentina'];
+  const otroDe = n => (n === 'Thiago' ? 'Valentina' : 'Thiago');
+  const conectad = n => (n === 'Valentina' ? 'conectada' : 'conectado');
+
+  // ---------------- Avisos al Planificador (cuando el truco corre dentro de su iframe) ----------------
+  window.avisarPlanner = (tipo) => {
+    try { if (window.parent !== window) window.parent.postMessage({ planner: true, juego: 'truco', tipo, codigo: code }, '*'); } catch (e) { /* nada */ }
+  };
+
+  // ---------------- Presencia ----------------
+  let otroOnline = null;
+  function pintarPresencia() {
+    const box = document.getElementById('presBox');
+    if (!box) return;
+    if (!Nube.hayNube() || NOMBRES.indexOf(myName) < 0) { box.innerHTML = ''; return; }
+    const o = otroDe(myName);
+    box.innerHTML = otroOnline
+      ? `<span class="pres-dot on"></span> <b>${o}</b> está ${conectad(o)} ahora`
+      : `<span class="pres-dot"></span> ${o} no está ${conectad(o)}`;
+    box.classList.toggle('on', !!otroOnline);
+  }
+  function iniciarPresencia(nombre) {
+    otroOnline = null;
+    pintarPresencia();
+    Nube.presencia(nombre.toLowerCase(), on => {
+      const antes = otroOnline;
+      otroOnline = on;
+      pintarPresencia();
+      if (on && antes === false) toast(`💚 ${otroDe(nombre)} está ${conectad(otroDe(nombre))}`);
+    });
+  }
+
+  // ---------------- Identidad ----------------
+  window.setIdentidad = (nombre) => {
+    if (NOMBRES.indexOf(nombre) < 0) return;
+    const cambio = myName !== nombre || !window.__idListo;
+    myName = nombre; myG = genderOf(nombre);
+    LS.set('truco_name', nombre);
+    syncWho();
+    theme = themeOf(nombre);
+    applyTheme();
+    if (V && role) render();
+    if (cambio || !window.__idListo) iniciarPresencia(nombre);
+    window.__idListo = true;
+    cerrarGate();
+  };
+  function cerrarGate() {
+    const g = document.getElementById('whoGate');
+    g.classList.add('hidden'); g.innerHTML = '';
+  }
+  function mostrarGate() {
+    const g = document.getElementById('whoGate');
+    const sugerido = params.get('sala') ? 'Valentina' : '';
+    g.innerHTML = `<div class="gate-card">
+      <h1>Truco<span>.</span></h1>
+      <h2>¿Quién sos?</h2>
+      <button class="gate-btn gate-t ${sugerido === 'Thiago' ? 'sug' : ''}" data-q="Thiago">🟩 Thiago</button>
+      <button class="gate-btn gate-v ${sugerido === 'Valentina' ? 'sug' : ''}" data-q="Valentina">🌹 Valentina</button>
+    </div>`;
+    g.classList.remove('hidden');
+    g.onclick = e => { const b = e.target.closest('[data-q]'); if (b) setIdentidad(b.dataset.q); };
+  }
+
+  // ---------------- Entrada desde el Planificador ----------------
+  const nombreURL = params.get('nombre');
+  if (NOMBRES.indexOf(nombreURL) >= 0) {
+    setIdentidad(nombreURL);
+    const modo = params.get('auto');
+    const cod = String(params.get('sala') || '').toUpperCase().slice(0, 5);
+    if (cod.length >= 4 && (modo === 'host' || modo === 'join')) {
+      LS.del('truco_host'); LS.del('truco_guest');
+      code = cod;
+      if (modo === 'host') {
+        role = 'host';
+        cfg = LS.get('truco_cfg', { target: 30, flor: false });
+        ST = null;
+        LS.set('truco_host', { code, cfg, name: myName, st: null });
+        enterGame(); startHost();
+      } else {
+        role = 'guest';
+        LS.set('truco_guest', { code, name: myName });
+        enterGame(); startGuest();
+      }
+    }
+  } else {
+    mostrarGate();
+  }
+
+  // ---------------- Guardar partidas ----------------
+  const esTV = (a, b) => a !== b && NOMBRES.indexOf(a) >= 0 && NOMBRES.indexOf(b) >= 0;
+
+  // Online: la guarda el anfitrión cuando termina el partido (una sola vez por partido).
+  window.registrarOnline = (st) => {
+    if (!st || vsPC || role !== 'host') return;
+    if (st.phase !== 'gameOver') { st.saved = false; st.hid = null; return; }
+    if (st.saved) return;
+    const n = st.names;
+    if (!esTV(n[0], n[1])) return;
+    st.saved = true;
+    st.hid = 'o-' + code + '-' + Date.now().toString(36);
+    const pts = {}; pts[n[0]] = st.score[0]; pts[n[1]] = st.score[1];
+    Nube.guardar({ id: st.hid, tipo: 'online', objetivo: st.cfg.target, thiago: pts.Thiago, valentina: pts.Valentina, ganador: n[st.winner] });
+    toast('📊 Partida guardada en el historial');
+  };
+
+  // Anotador: se guarda al llegar al objetivo (solo si los nombres son Thiago y Valentina).
+  window.registrarAnotador = () => {
+    if (!esTV(AN.names[0], AN.names[1])) return;
+    const gano = AN.pts.findIndex(p => p >= AN.target);
+    if (gano < 0 && !AN.gid) return;
+    if (!AN.gid) AN.gid = 'a-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    const pts = {}; pts[AN.names[0]] = AN.pts[0]; pts[AN.names[1]] = AN.pts[1];
+    Nube.guardar({ id: AN.gid, tipo: 'anotador', objetivo: AN.target, thiago: pts.Thiago, valentina: pts.Valentina, ganador: gano < 0 ? null : AN.names[gano] });
+    if (gano >= 0) toast('📊 Partida guardada en el historial');
+  };
+
+  // ---------------- Pantalla de historial ----------------
+  let filas = [], filtro = 'todo', verQuitadas = false, estado = { ok: true, error: '' };
+
+  function resumen() {
+    const r = { online: { Thiago: 0, Valentina: 0 }, anotador: { Thiago: 0, Valentina: 0 }, total: { Thiago: 0, Valentina: 0 } };
+    filas.filter(f => !f.oculto && f.ganador).forEach(f => {
+      if (r[f.tipo]) r[f.tipo][f.ganador]++;
+      r.total[f.ganador]++;
+    });
+    return r;
+  }
+  const tarjeta = (titulo, icono, d) => {
+    const n = d.Thiago + d.Valentina;
+    const lider = d.Thiago === d.Valentina ? '' : d.Thiago > d.Valentina ? 'Thiago' : 'Valentina';
+    return `<div class="h-card ${titulo === 'Total' ? 'total' : ''}">
+      <div class="h-tit">${icono} ${titulo}</div>
+      <div class="h-score"><span class="${lider === 'Thiago' ? 'lid' : ''}"><small>Thiago</small>${d.Thiago}</span><i>–</i><span class="${lider === 'Valentina' ? 'lid' : ''}"><small>Valentina</small>${d.Valentina}</span></div>
+      <div class="h-n">${n} partida${n === 1 ? '' : 's'}</div></div>`;
+  };
+  const fechaCorta = iso => { try { return new Date(iso).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+
+  function pintarHistorial() {
+    const r = resumen();
+    const pend = Nube.pendientes();
+    let lista = filas.filter(f => (filtro === 'todo' || f.tipo === filtro) && (verQuitadas ? f.oculto : !f.oculto));
+    const quitadas = filas.filter(f => f.oculto).length;
+    document.getElementById('histBody').innerHTML = `
+      ${estado.ok ? '' : `<div class="h-aviso">No se pudo leer el historial de la nube (${esc(estado.error)}). Si es la primera vez, falta crear la tabla: está en <code>supabase-partidas.sql</code>. Se muestra lo último guardado en este celu.</div>`}
+      ${pend ? `<div class="h-aviso">⏳ ${pend} partida${pend === 1 ? '' : 's'} esperando para subirse a la nube.</div>` : ''}
+      <div class="h-cards">${tarjeta('Online', '🌐', r.online)}${tarjeta('Anotador', '📝', r.anotador)}${tarjeta('Total', '🏆', r.total)}</div>
+      <div class="seg h-filtro">${[['todo', 'Todas'], ['online', 'Online'], ['anotador', 'Anotador']].map(([k, t]) => `<button data-f="${k}" class="${filtro === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <div class="h-lista">${lista.length ? lista.map(f => `
+        <div class="h-fila ${f.oculto ? 'quitada' : ''}">
+          <div class="h-fecha">${f.tipo === 'online' ? '🌐' : '📝'} ${fechaCorta(f.creado)}${f.objetivo ? ' · a ' + f.objetivo : ''}</div>
+          <div class="h-res">
+            <span class="${f.ganador === 'Thiago' ? 'gan' : ''}">Thiago ${f.thiago}</span>
+            <i>–</i>
+            <span class="${f.ganador === 'Valentina' ? 'gan' : ''}">${f.valentina} Valentina</span>
+          </div>
+          <div class="h-pie">${f.ganador ? '🏆 ' + f.ganador : '<em>sin terminar</em>'}
+            <button class="h-btn" data-q="${esc(f.id)}" data-o="${f.oculto ? 0 : 1}">${f.oculto ? '↩ Restaurar' : '🗑 Quitar'}</button></div>
+        </div>`).join('') : `<p class="h-vacio">${verQuitadas ? 'No hay partidas quitadas.' : 'Todavía no hay partidas guardadas. ¡A jugar!'}</p>`}</div>
+      <button class="btn sec h-quitadas">${verQuitadas ? '← Volver al historial' : `Ver quitadas (${quitadas})`}</button>
+      <p class="h-nota">“Quitar” saca la partida del conteo pero queda guardada: la podés restaurar cuando quieras. Solo se cuentan partidas entre Thiago y Valentina.</p>`;
+  }
+
+  async function cargarHistorial() {
+    const r = await Nube.listar();
+    filas = r.filas || [];
+    estado = { ok: r.ok, error: r.error || '' };
+    pintarHistorial();
+  }
+  window.abrirHistorial = () => {
+    show('#histScreen');
+    document.getElementById('histBody').innerHTML = '<p class="h-vacio">Cargando…</p>';
+    cargarHistorial();
+  };
+  document.getElementById('btnHist').onclick = abrirHistorial;
+  document.getElementById('histBack').onclick = () => show(role ? '#game' : '#home');
+  document.getElementById('histBody').addEventListener('click', async e => {
+    const f = e.target.closest('[data-f]');
+    if (f) { filtro = f.dataset.f; return pintarHistorial(); }
+    if (e.target.closest('.h-quitadas')) { verQuitadas = !verQuitadas; return pintarHistorial(); }
+    const b = e.target.closest('[data-q]');
+    if (!b) return;
+    const quitar = b.dataset.o === '1';
+    if (quitar && !confirm('¿Quitar esta partida del conteo?\nNo se borra: queda guardada y la podés restaurar.')) return;
+    b.disabled = true;
+    const ok = await Nube.ocultar(b.dataset.q, quitar);
+    if (!ok) { toast('No se pudo actualizar, probá de nuevo'); b.disabled = false; return; }
+    const fila = filas.find(x => x.id === b.dataset.q);
+    if (fila) fila.oculto = quitar;
+    pintarHistorial();
+  });
+})();

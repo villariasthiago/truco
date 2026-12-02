@@ -164,3 +164,4 @@ body[data-theme=jardin]{ background:#a9e49f; }
 
 /* en el reglamento no revolotean, para poder leer tranquila */
 #app:has(#regScreen:not(.hidden)) #jardinFx{ display:none !important; }
+#app:has(#histScreen:not(.hidden)) #jardinFx{ display:none !important; }

@@ -15,9 +15,21 @@ Truco argentino para jugar online de a dos, desde el celular.
 Desde el inicio, **Jugar contra la PC (prueba)** arranca una partida sin red ni segundo celu (`bot.js`).
 
 ## Temas
-Por defecto arranca con el **Jardín 🌹** (verde, rosas, margaritas, flores amarillas y mariposas que revolotean). Se cambia en 🎨 Tema: Jardín, Oscuro, Paño verde y Colorido. Archivos del Jardín: `jardin.css`, `jardin.js` (mariposas y pétalos) y `jardin.svg` (fondo).
+Hay dos: **Verde pixel 🟩** (paño verde estilo pixel art, con las cartas pixel) y **Jardín 🌹** (flores, rosas y mariposas, con cartas dibujadas). Thiago arranca con Verde y Valentina con Jardín; después cada uno puede cambiar en 🎨 Tema y se guarda por persona.
+
+## ¿Quién sos?
+Al abrir el truco pregunta quién sos (Thiago o Valentina) cada vez. Si se abre desde el Planificador ya lo sabe y no pregunta.
+
+## Conectado / desconectado
+Se ve en el inicio si el otro está conectado (mismo Supabase del Planificador).
+
+## Historial
+Las partidas **online** y las del **anotador** entre Thiago y Valentina se guardan solas en Supabase (tabla `partidas`, mismo proyecto que el Planificador) y se ven en 📊 Historial: online, anotador y total. 🗑 *Quitar* saca una partida del conteo pero queda guardada y se puede restaurar. La tabla se crea una sola vez con `supabase-partidas.sql`.
+
+## Desde el Planificador
+El Planificador abre el truco con `?auto=host|join&sala=CODIGO&nombre=Thiago|Valentina`: crea o se une a la sala sin preguntar quién es.
 
 ## Mazos
-Se elige en 🃏 Mazo (inicio o menú): `cartas/canabal/` y `cartas/franko/` (pixel art) o el mazo dibujado en SVG.
+Se elige en 🃏 Mazo (inicio o menú): `cartas/canabal/` y `cartas/franko/` (pixel art, en el tema Verde). El Jardín usa siempre el mazo dibujado en SVG.
 
 Créditos: arte de cartas de Jose Angel Canabal y Fran-Ko (itch.io).

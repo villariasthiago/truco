@@ -1,0 +1,64 @@
+/* Extras: "¿Quién sos?", presencia e historial. Usa las variables del tema activo. */
+.links{ flex-wrap:wrap; }
+.links button{ flex:1 1 30%; }
+
+/* ---- ¿Quién sos? ---- */
+#whoGate{ position:absolute; inset:0; z-index:90; display:flex; align-items:center; justify-content:center; padding:20px;
+  background:var(--bg); }
+#app[data-theme=jardin] #whoGate{ background:rgba(217,247,198,.92) url(jardin.svg) center/cover no-repeat; }
+.gate-card{ width:min(360px,100%); text-align:center; }
+.gate-card h1{ margin:0 0 4px; font-size:2.6rem; }
+.gate-card h2{ margin:6px 0 22px; font-size:1.5rem; }
+.gate-btn{ display:block; width:100%; margin:0 0 14px; padding:22px 10px; font-size:1.6rem; font-weight:800; border-radius:18px;
+  border:3px solid rgba(0,0,0,.25); box-shadow:0 5px 0 rgba(0,0,0,.3); color:#fff; }
+.gate-btn:active{ transform:translateY(3px); box-shadow:0 2px 0 rgba(0,0,0,.3); }
+.gate-t{ background:#2f8f5a; }
+.gate-v{ background:linear-gradient(180deg,#f0589f,#d93a82); }
+.gate-btn.sug{ outline:4px solid #f7c331; }
+#app[data-theme=verde] .gate-btn{ border-radius:4px; text-transform:uppercase; letter-spacing:1px; border-color:#04110a; box-shadow:0 5px 0 #04110a; }
+#app[data-theme=verde] .gate-t{ background:#2fbf71; color:#05230f; }
+#app[data-theme=verde] .gate-v{ background:#e85fb4; }
+
+/* ---- Presencia ---- */
+.pres{ display:flex; align-items:center; gap:8px; margin:0 0 14px; padding:8px 14px; border-radius:99px; width:fit-content;
+  background:var(--panel); border:2px solid var(--line); font-size:.92rem; color:var(--txt); min-height:38px; }
+.pres:empty{ display:none; }
+.pres-dot{ width:11px; height:11px; border-radius:50%; background:#9aa3a0; flex:none; }
+.pres-dot.on{ background:#2fbf71; box-shadow:0 0 0 4px rgba(47,191,113,.25); animation:presPulso 1.8s ease-in-out infinite; }
+.pres.on{ border-color:#2fbf71; }
+@keyframes presPulso{ 50%{ box-shadow:0 0 0 7px rgba(47,191,113,.08); } }
+@media (prefers-reduced-motion: reduce){ .pres-dot.on{ animation:none; } }
+
+/* ---- Historial ---- */
+#histScreen #histBody{ flex:1; }
+.h-cards{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+.h-card{ background:var(--panel); border:2px solid var(--line); border-radius:16px; padding:10px 12px; }
+.h-card.total{ grid-column:1 / -1; border-color:var(--acc); }
+.h-tit{ font-weight:800; margin-bottom:4px; }
+.h-score{ display:flex; align-items:center; justify-content:center; gap:14px; font-size:2rem; font-weight:900; }
+.h-score span{ display:flex; flex-direction:column; align-items:center; line-height:1.1; color:var(--mut); }
+.h-score span.lid{ color:var(--acc); }
+.h-score small{ font-size:.7rem; font-weight:600; color:var(--mut); }
+.h-score i{ font-style:normal; color:var(--mut); }
+.h-n{ text-align:center; font-size:.8rem; color:var(--mut); }
+.h-filtro{ margin-bottom:12px; }
+.h-lista{ display:flex; flex-direction:column; gap:8px; margin-bottom:14px; }
+.h-fila{ background:var(--panel); border:2px solid var(--line); border-radius:14px; padding:10px 12px; }
+.h-fila.quitada{ opacity:.6; border-style:dashed; }
+.h-fecha{ font-size:.78rem; color:var(--mut); }
+.h-res{ display:flex; align-items:center; justify-content:center; gap:10px; font-size:1.15rem; font-weight:700; margin:4px 0; }
+.h-res i{ font-style:normal; color:var(--mut); }
+.h-res .gan{ color:var(--acc); font-weight:900; }
+.h-pie{ display:flex; align-items:center; justify-content:space-between; gap:8px; font-weight:700; font-size:.92rem; }
+.h-btn{ background:var(--panel2); border:2px solid var(--line); border-radius:10px; padding:6px 10px; font-size:.82rem; font-weight:700; color:var(--txt); }
+.h-vacio{ text-align:center; color:var(--mut); margin:24px 0; }
+.h-aviso{ background:#fff5db; border:2px solid #f0d58a; color:#7a5200; border-radius:12px; padding:10px 12px; margin-bottom:12px; font-size:.88rem; line-height:1.4; }
+.h-nota{ color:var(--mut); font-size:.78rem; line-height:1.45; text-align:center; margin:12px 0 0; }
+#app[data-theme=jardin] .h-vacio, #app[data-theme=jardin] .h-nota{ color:var(--txt); text-shadow:0 0 6px #fff, 0 0 10px #fff; }
+#app[data-theme=jardin] #histScreen h2{ color:#c2336f; text-shadow:0 0 8px #fff; }
+#app[data-theme=jardin] .h-card, #app[data-theme=jardin] .h-fila, #app[data-theme=jardin] .pres{ background:rgba(255,253,246,.95); }
+#app[data-theme=jardin] .h-score span.lid, #app[data-theme=jardin] .h-res .gan{ color:#c2336f; }
+#app[data-theme=jardin] .h-card.total{ border-color:#e8478f; }
+#app[data-theme=jardin] .pres{ text-shadow:none; }
+#app[data-theme=verde] .h-card, #app[data-theme=verde] .h-fila{ border-width:3px; border-radius:6px; box-shadow:0 4px 0 #04110a; }
+#app[data-theme=verde] #histScreen h2{ color:#f3f1e6; }

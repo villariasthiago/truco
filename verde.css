@@ -1,0 +1,88 @@
+/* =====================================================================
+   Tema "Verde pixel": paño verde, bordes gruesos, sombras duras y letra de consola.
+   Va con las cartas pixel art (Canabal / Fran-Ko).
+   ===================================================================== */
+#app[data-theme=verde]{
+  --acc:#f2c14e; --acc2:#8fe0b0; --line:#3b7a56;
+  font-family:"Courier New",ui-monospace,Menlo,Consolas,monospace;
+}
+body[data-theme=verde]{ background:#06120b; }
+
+#app[data-theme=verde] h1,
+#app[data-theme=verde] h2,
+#app[data-theme=verde] h3{ font-family:"Courier New",ui-monospace,monospace; letter-spacing:1px; }
+#app[data-theme=verde] h1{ color:#f3f1e6; text-shadow:3px 3px 0 #04110a; }
+#app[data-theme=verde] h1 span{ color:#f2c14e; }
+#app[data-theme=verde] h1::after{ content:" ♣"; color:#8fe0b0; font-size:.8em; }
+
+/* fondo: trama de píxeles sobre el paño */
+#app[data-theme=verde]{
+  background:
+    linear-gradient(45deg,rgba(0,0,0,.10) 25%,transparent 25%,transparent 75%,rgba(0,0,0,.10) 75%) 0 0/12px 12px,
+    linear-gradient(45deg,rgba(0,0,0,.10) 25%,transparent 25%,transparent 75%,rgba(0,0,0,.10) 75%) 6px 6px/12px 12px,
+    #0a1f14;
+}
+#app[data-theme=verde] #game{
+  background:
+    linear-gradient(45deg,rgba(0,0,0,.08) 25%,transparent 25%,transparent 75%,rgba(0,0,0,.08) 75%) 0 0/12px 12px,
+    linear-gradient(45deg,rgba(0,0,0,.08) 25%,transparent 25%,transparent 75%,rgba(0,0,0,.08) 75%) 6px 6px/12px 12px,
+    radial-gradient(120% 70% at 50% 45%,#2f8f5a 0%,#0a2a1a 78%);
+}
+
+/* cajas y botones: esquinas cuadradas, bordes gruesos, sombra dura */
+#app[data-theme=verde] .card-box,
+#app[data-theme=verde] .sheet,
+#app[data-theme=verde] .result-sheet,
+#app[data-theme=verde] .anot .col{
+  border:3px solid #3b7a56; border-radius:6px; box-shadow:0 5px 0 #04110a;
+}
+#app[data-theme=verde] .sheet{ border-radius:10px 10px 0 0; box-shadow:none; }
+#app[data-theme=verde] .btn,
+#app[data-theme=verde] .acts button,
+#app[data-theme=verde] .playbar button,
+#app[data-theme=verde] .icon-btn,
+#app[data-theme=verde] .links button,
+#app[data-theme=verde] .seg,
+#app[data-theme=verde] .seg button,
+#app[data-theme=verde] input.inp,
+#app[data-theme=verde] .chip,
+#app[data-theme=verde] .score,
+#app[data-theme=verde] .tlab,
+#app[data-theme=verde] .toast,
+#app[data-theme=verde] .say,
+#app[data-theme=verde] .pend,
+#app[data-theme=verde] .emojis button,
+#app[data-theme=verde] .phr button{ border-radius:4px; }
+#app[data-theme=verde] .btn,
+#app[data-theme=verde] .acts button,
+#app[data-theme=verde] .playbar button{
+  border:3px solid #04110a; font-weight:800; text-transform:uppercase; letter-spacing:.5px;
+  box-shadow:0 4px 0 #04110a;
+}
+#app[data-theme=verde] .btn:not(.sec){ background:#f2c14e; color:#1b1405; }
+#app[data-theme=verde] .btn.sec{ background:#194029; color:#f3f1e6; }
+#app[data-theme=verde] .btn:active,
+#app[data-theme=verde] .acts button:active,
+#app[data-theme=verde] .playbar button:active{ transform:translateY(3px); box-shadow:0 1px 0 #04110a; }
+#app[data-theme=verde] .seg{ border:3px solid #04110a; background:#0e2a1b; }
+#app[data-theme=verde] .seg button{ text-transform:uppercase; font-size:.85rem; letter-spacing:.5px; }
+#app[data-theme=verde] .seg button.on{ background:#f2c14e; color:#1b1405; }
+#app[data-theme=verde] .links button{ border:3px solid #3b7a56; background:#12301f; color:#f3f1e6; text-transform:uppercase; font-size:.72rem; font-weight:800; }
+#app[data-theme=verde] .acts button{ background:#194029; border-color:#04110a; color:#f3f1e6; }
+#app[data-theme=verde] .acts .yes{ background:#2fbf71; color:#05230f; }
+#app[data-theme=verde] .acts .no{ background:#e5484d; color:#fff; }
+#app[data-theme=verde] .acts .truco{ color:#ffb347; }
+#app[data-theme=verde] .acts .env{ color:#7ec0ff; }
+#app[data-theme=verde] .acts .flor{ color:#ff8ccc; }
+#app[data-theme=verde] .playbar button{ background:#f2c14e; color:#1b1405; }
+#app[data-theme=verde] .score,
+#app[data-theme=verde] .chip,
+#app[data-theme=verde] .icon-btn{ border:3px solid #3b7a56; }
+#app[data-theme=verde] .slot{ border:2px dashed rgba(243,241,230,.28); border-radius:4px; }
+#app[data-theme=verde] .hcard,
+#app[data-theme=verde] .slot svg,
+#app[data-theme=verde] .slot img{ border-radius:3px; }
+#app[data-theme=verde] .say{ border:3px solid #04110a; box-shadow:0 5px 0 #04110a; }
+#app[data-theme=verde] .toast{ border:3px solid #3b7a56; }
+#app[data-theme=verde] .lobby .bigcode{ color:#f2c14e; text-shadow:3px 3px 0 #04110a; }
+#app[data-theme=verde] .dedic{ display:none; }
