@@ -46,17 +46,16 @@ const Cards = (() => {
       <rect x="45" y="72" width="10" height="19" rx="2" fill="#7a4a1d" stroke="#3b210a" stroke-width="2"/>
       <path d="M45 77 H55 M45 82 H55 M45 87 H55" stroke="#d1a366" stroke-width="1.4"/>
       <circle cx="50" cy="94" r="6.4" fill="url(#gGold)" stroke="#6e4600" stroke-width="2.4"/>`,
-    basto: `<path d="M44 99 C41 70 35 56 28 40 C20 22 28 3 50 2 C72 3 80 22 72 40 C66 54 60 68 57 99 Z" fill="url(#gWood)" stroke="#3a210a" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M36 12 C29 26 33 42 39 58" fill="none" stroke="#e0b878" stroke-width="3.4" stroke-linecap="round" opacity=".7"/>
-      <path d="M41 24 Q50 29 58 23" fill="none" stroke="#3a210a" stroke-width="2.2" stroke-linecap="round"/>
-      <path d="M38 44 Q50 50 63 43" fill="none" stroke="#3a210a" stroke-width="2.2" stroke-linecap="round"/>
-      <path d="M42 66 Q50 70 58 65" fill="none" stroke="#3a210a" stroke-width="2.2" stroke-linecap="round"/>
-      <ellipse cx="60" cy="30" rx="3.6" ry="2.6" fill="#4a2c10"/><ellipse cx="42" cy="55" rx="3.2" ry="2.4" fill="#4a2c10"/>
-      <path d="M71 40 Q84 30 92 36 Q86 48 72 46 Z" fill="#6aa032" stroke="#2c4a12" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M72 43 Q82 40 90 37" fill="none" stroke="#2c4a12" stroke-width="1.2"/>
-      <path d="M29 58 Q16 54 10 60 Q16 70 28 64 Z" fill="#6aa032" stroke="#2c4a12" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M28 61 Q19 60 12 61" fill="none" stroke="#2c4a12" stroke-width="1.2"/>
-      <path d="M43 90 H58" stroke="#3a210a" stroke-width="2.4"/>`,
+    basto: `<path d="M45 99 L43 72 C41 60 36 52 34 42 C31 28 33 13 39 7 C43 2 57 2 61 7 C67 13 69 28 66 42 C64 52 59 60 57 72 L55 99 Z" fill="url(#gClub)" stroke="#1f3d0c" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M39 12 C36 24 38 38 42 52" fill="none" stroke="#d6f08a" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+      <path d="M37 20 L45 22 M55 30 L63 28 M36 48 L44 50 M55 60 L61 58 M45 78 L51 79" fill="none" stroke="#1f3d0c" stroke-width="2.2" stroke-linecap="round"/>
+      <ellipse cx="66" cy="45" rx="6" ry="4.6" transform="rotate(-25 66 45)" fill="#b7d86a" stroke="#1f3d0c" stroke-width="2.2"/><ellipse cx="66" cy="45" rx="2.6" ry="1.8" transform="rotate(-25 66 45)" fill="#6f9a2c"/>
+      <ellipse cx="35" cy="64" rx="6" ry="4.6" transform="rotate(25 35 64)" fill="#b7d86a" stroke="#1f3d0c" stroke-width="2.2"/><ellipse cx="35" cy="64" rx="2.6" ry="1.8" transform="rotate(25 35 64)" fill="#6f9a2c"/>
+      <path d="M68 38 Q80 24 94 24 Q88 40 70 42 Z" fill="#8fd13c" stroke="#1f3d0c" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M70 39 Q82 32 92 26" fill="none" stroke="#1f3d0c" stroke-width="1.2"/>
+      <path d="M33 58 Q20 46 6 48 Q12 64 31 62 Z" fill="#8fd13c" stroke="#1f3d0c" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M31 59 Q19 54 8 50" fill="none" stroke="#1f3d0c" stroke-width="1.2"/>
+      <path d="M44 92 H56" stroke="#1f3d0c" stroke-width="2.4"/>`,
   };
   const at = (s, x, y, size, rot = 0) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${size / 100}) translate(-50 -50)">${PIP[s]}</g>`;
 
@@ -142,7 +141,7 @@ const Cards = (() => {
   }
 
   function indexMark(n, s, fc) {
-    return `<text x="12" y="25" font-family="Georgia,'Times New Roman',serif" font-size="19" font-weight="700" fill="${fc}">${n}</text>${at(s, 17, 36, 12)}`;
+    return `<text x="12" y="25" font-family="Georgia,'Times New Roman',serif" font-size="19" font-weight="700" fill="${fc}">${n}</text>`;
   }
 
   function frameRects(s, fc) {

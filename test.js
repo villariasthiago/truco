@@ -126,3 +126,23 @@ for (let g = 0; g < 3000; g++) {
   assert(s.score.some(x => x === s.cfg.target));
 }
 console.log('OK');
+
+// --- mazo: el mano que se va al mazo antes de que se cante envido pierde 2 (ASART 8.4)
+{
+  const T = require('./engine.js');
+  const st = T.newGame({ target: 30, flor: false }, ['A', 'B']);
+  const mano = st.h.mano, pie = 1 - mano;
+  const before = st.score.slice();
+  const ok = T.apply(st, mano, { type: 'mazo' });
+  if (!ok || st.score[pie] - before[pie] !== 2) throw new Error('mazo del mano debería dar 2 puntos, dio ' + (st.score[pie] - before[pie]));
+  // pie se va al mazo después de que el mano jugó su carta: solo 1
+  const s2 = T.newGame({ target: 30, flor: false }, ['A', 'B']);
+  const m2 = s2.h.mano;
+  T.apply(s2, m2, { type: 'play', idx: 0, down: false });
+  const b2 = s2.score.slice();
+  T.apply(s2, 1 - m2, { type: 'mazo' });
+  if (s2.score[m2] - b2[m2] !== 1) throw new Error('mazo del pie tras la carta del mano debería dar 1');
+  // falta envido: ambos en malas a 30 vale 30
+  const s3 = T.newGame({ target: 30, flor: false }, ['A', 'B']); s3.score = [10, 7];
+  console.log('mazo OK');
+}

@@ -133,7 +133,10 @@ const Truco = (() => {
   }
 
   function faltaPts(st) {
-    return st.cfg.target - Math.max(st.score[0], st.score[1]);
+    const lead = Math.max(st.score[0], st.score[1]);
+    // ASART 4.3.2: si ambos están en malas (a 30, hasta 15 puntos) se gana el partido directamente
+    if (st.cfg.target === 30 && lead <= 15) return 30;
+    return st.cfg.target - lead;
   }
 
   function envOpen(st, p) {
@@ -346,7 +349,11 @@ const Truco = (() => {
       case 'mazo':
         log(st, `${st.names[p]} se va al mazo`);
         cant(st, p, 'Me voy al mazo', 'mazo');
-        endHand(st, q, TRUCO_VAL[h.truco.level], `${st.names[q]} gana la mano`);
+        {
+          // ASART 8.4: si el envido todavía se podía cantar, se pierden 2 (1 de envido + truco)
+          const extra = envOpen(st, q) ? 1 : 0;
+          endHand(st, q, TRUCO_VAL[h.truco.level] + extra, `${st.names[q]} gana la mano`);
+        }
         return true;
 
       case 'truco': {
