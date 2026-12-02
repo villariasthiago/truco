@@ -11,9 +11,6 @@ Truco argentino para jugar online de a dos, desde el celular.
 
 `engine.js` tiene las reglas (también incrustadas en `index.html`). Tests: `node test.js`.
 
-## Modo contra la PC
-Desde el inicio, **Jugar contra la PC (prueba)** arranca una partida sin red ni segundo celu (`bot.js`).
-
 ## Temas
 Hay dos: **Verde pixel 🟩** (paño verde estilo pixel art, con las cartas pixel) y **Jardín 🌹** (flores, rosas y mariposas, con cartas dibujadas). Thiago arranca con Verde y Valentina con Jardín; después cada uno puede cambiar en 🎨 Tema y se guarda por persona.
 

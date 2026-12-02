@@ -12,7 +12,6 @@
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="nube.js"></script>
-<script src="bot.js"></script>
 <style>
 :root{
   --bg:#0e1116;--panel:#171b23;--panel2:#1f2430;--line:#2a3140;--txt:#e9ecf2;--mut:#8b93a5;
@@ -177,6 +176,25 @@ input.inp:focus{border-color:var(--acc)}
 .hcard img,.slot img{object-fit:contain;image-rendering:pixelated}
 .cimg{-webkit-user-drag:none;user-select:none}
 .credits{color:var(--mut);font-size:.74rem;text-align:center;margin:14px 0 4px;line-height:1.5}
+/* lobby compacto */
+#home{padding:12px 14px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+#home h1{font-size:1.9rem;margin:0}
+.home-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px}
+.home-head .pres{margin:0;padding:5px 11px;min-height:0;font-size:.8rem}
+#home .dedic{margin:0 0 8px}
+#home .card-box{padding:12px;margin-bottom:10px}
+#home .card-box h3{margin:0 0 8px;font-size:.95rem}
+#home .seg{margin-bottom:10px}
+#home .seg button{padding:8px 4px}
+#home .opts{gap:8px;margin-bottom:0}
+#home .opts .seg{flex:1;min-width:0;margin-bottom:10px}
+#home .opts .seg button{font-size:.82rem;padding:8px 2px}
+#home .btn{padding:12px}
+#home input.inp{padding:10px 12px}
+#home .links{margin-top:0}
+#home .links-top{margin-bottom:10px}
+#home .links button{padding:10px 4px}
+#home .credits{margin:8px 0 0;font-size:.68rem}
 </style>
 <link rel="stylesheet" href="jardin.css">
 <link rel="stylesheet" href="verde.css">
@@ -188,21 +206,23 @@ input.inp:focus{border-color:var(--acc)}
 
 <!-- INICIO -->
 <div id="home" class="screen">
-  <h1>Truco<span>.</span></h1>
-  <p class="sub">Para jugar de a dos, cada uno en su celu.</p>
-  <p class="dedic">Para Valentina 🌹</p>
-  <div id="presBox" class="pres"></div>
-  <div id="resumeBox"></div>
-  <div class="card-box">
-    <label class="lbl">¿Quién sos?</label>
-    <div class="seg" id="segWho" style="margin-bottom:0"><button data-v="Thiago">Thiago</button><button data-v="Valentina">Valentina</button></div>
+  <div class="home-head">
+    <h1>Truco<span>.</span></h1>
+    <div id="presBox" class="pres"></div>
   </div>
+  <p class="dedic">Para Valentina 🌹</p>
+  <div class="links links-top">
+    <button id="btnAnot">🔥 Anotador</button>
+    <button id="btnHist">📊 Historial</button>
+  </div>
+  <div class="seg" id="segWho"><button data-v="Thiago">Thiago</button><button data-v="Valentina">Valentina</button></div>
   <div class="card-box">
     <h3>Crear sala</h3>
-    <div class="seg" id="segTarget"><button data-v="15">A 15</button><button data-v="30" class="on">A 30</button></div>
-    <div class="seg" id="segFlor"><button data-v="1">Con flor</button><button data-v="0" class="on">Sin flor</button></div>
+    <div class="row opts">
+      <div class="seg" id="segTarget"><button data-v="15">A 15</button><button data-v="30" class="on">A 30</button></div>
+      <div class="seg" id="segFlor"><button data-v="1">Con flor</button><button data-v="0" class="on">Sin flor</button></div>
+    </div>
     <button class="btn" id="btnCreate">Crear y obtener código</button>
-    <button class="btn sec" id="btnPC" style="margin-top:10px">🤖 Jugar contra la PC (prueba)</button>
   </div>
   <div class="card-box">
     <h3>Unirme con código</h3>
@@ -212,8 +232,6 @@ input.inp:focus{border-color:var(--acc)}
     </div>
   </div>
   <div class="links">
-    <button id="btnAnot">🔥 Anotador</button>
-    <button id="btnHist">📊 Historial</button>
     <button id="btnRules">📖 Reglamento</button>
     <button id="btnTheme">🎨 Tema</button>
     <button id="btnDeck">🃏 Mazo</button>
@@ -1800,41 +1818,7 @@ $('#btnJoin').onclick = () => {
   LS.set('truco_guest', { code, name: myName });
   enterGame(); startGuest();
 };
-$('#btnPC').onclick = () => {
-  if (typeof Bot === 'undefined') return toast('No se pudo cargar la PC, recargá la página');
-  if (!needName()) return;
-  role = 'host'; vsPC = true; code = 'PC';
-  cfg = { target: +segVal('#segTarget'), flor: segVal('#segFlor') === '1' };
-  ST = Truco.newGame(cfg, [myName, 'La PC']);
-  Net.oppG = 'M';
-  LS.set('truco_host', { code, cfg, name: myName, st: ST, pc: true });
-  LS.del('truco_guest');
-  enterGame(); setConn('ok'); hostUpdate();
-};
-function resumeOptions() {
-  const h = LS.get('truco_host', null), g = LS.get('truco_guest', null);
-  let html = '';
-  if (h && h.code) html += `<button class="btn" data-resume="host">▶ ${h.pc ? 'Retomar partida contra la PC' : 'Retomar sala ' + esc(h.code)}${h.st ? ` (${h.st.score[0]}-${h.st.score[1]})` : ''}</button>`;
-  if (g && g.code) html += `<button class="btn" data-resume="guest">▶ Volver a la sala ${esc(g.code)}</button>`;
-  $('#resumeBox').innerHTML = html ? `<div class="card-box">${html}<button class="btn sec" data-resume="clear" style="margin-top:10px">Descartar</button></div>` : '';
-}
-$('#resumeBox').onclick = e => {
-  const b = e.target.closest('[data-resume]'); if (!b) return;
-  const t = b.dataset.resume;
-  if (t === 'clear') { LS.del('truco_host'); LS.del('truco_guest'); return resumeOptions(); }
-  if (t === 'host') {
-    const h = LS.get('truco_host'); role = 'host'; code = h.code; cfg = h.cfg; myName = fixName(h.name); myG = genderOf(myName); ST = Truco.migrate(h.st);
-    if (window.setIdentidad) setIdentidad(myName);
-    vsPC = !!h.pc; if (vsPC) Net.oppG = 'M';
-    enterGame(); if (vsPC) setConn('ok'); if (ST) hostUpdate(); if (!vsPC) startHost();
-  } else {
-    const g = LS.get('truco_guest'); role = 'guest'; code = g.code; myName = fixName(g.name); myG = genderOf(myName);
-    if (window.setIdentidad) setIdentidad(myName);
-    enterGame(); startGuest();
-  }
-};
 if (params.get('sala')) $('#joinCode').value = params.get('sala').toUpperCase().slice(0, 5);
-resumeOptions();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !USE_BC) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 function show(id) {
@@ -1851,7 +1835,7 @@ function leaveGame() {
   try { speechSynthesis.cancel(); } catch {}
   $('#fx').innerHTML = '';
   role = null; V = null; ST = null;
-  closeSheet(); show('#home'); resumeOptions();
+  closeSheet(); show('#home');
 }
 
 // ================== Render del juego ==================
