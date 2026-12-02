@@ -1,0 +1,166 @@
+/* =====================================================================
+   Tema "Jardín de Valentina": verde, rosas, flores amarillas y mariposas
+   Todo va bajo #app[data-theme=jardin], así los otros temas no cambian.
+   ===================================================================== */
+
+#app[data-theme=jardin]{
+  --bg:#d9f7c6; --panel:#fffdf6; --panel2:#ffeaf2; --line:#f3b3cd;
+  --txt:#1f4630; --mut:#476b53;
+  --acc:#e8478f; --acc2:#f7b500;
+  --yes:#2f9e5b; --no:#e0475b; --truco:#c76a00; --env:#2a77c9; --flor:#d6338a;
+  --tbl1:#c9f2bd; --tbl2:#7fd18c;
+  font-family:"Trebuchet MS","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+}
+body[data-theme=jardin]{ background:#a9e49f; }
+
+/* fondo con flores en todas las pantallas */
+#app[data-theme=jardin]{ background:#d9f7c6 url(jardin.svg) center/cover no-repeat; }
+#app[data-theme=jardin] #game{
+  background:url(jardin.svg) center/cover no-repeat, #b6ecab;
+}
+#app[data-theme=jardin] #regScreen{ background:#f4fff0; }
+
+/* título y dedicatoria */
+#app[data-theme=jardin] h1{ color:#c2336f; text-shadow:0 2px 0 #fff, 0 0 14px #fff8; }
+#app[data-theme=jardin] h1 span{ color:#f7b500; }
+#app[data-theme=jardin] h1::after{ content:" 🦋"; font-size:.7em; }
+#app[data-theme=jardin] .sub{ color:var(--txt); text-shadow:0 0 8px #fff, 0 0 14px #fff; font-weight:600; }
+.dedic{ display:none; }
+#app[data-theme=jardin] .dedic{
+  display:block; margin:-12px 0 16px; font-weight:800; font-size:1.05rem; color:#c2336f;
+  text-shadow:0 0 8px #fff, 0 0 14px #fff;
+}
+
+/* tarjetas y botones */
+#app[data-theme=jardin] .card-box{
+  background:rgba(255,253,246,.94); border:2px solid var(--line); border-radius:22px;
+  box-shadow:0 6px 18px rgba(194,51,111,.14);
+}
+#app[data-theme=jardin] .card-box h3{ color:#c2336f; }
+#app[data-theme=jardin] input.inp{ background:#fff; border:2px solid var(--line); color:var(--txt); }
+#app[data-theme=jardin] input.inp:focus{ border-color:var(--acc); }
+#app[data-theme=jardin] .seg{ background:#ffe3ee; }
+#app[data-theme=jardin] .seg button{ color:#8a4a64; }
+#app[data-theme=jardin] .seg button.on{ background:var(--acc); color:#fff; box-shadow:0 3px 8px rgba(232,71,143,.35); }
+#app[data-theme=jardin] .btn{
+  background:linear-gradient(180deg,#f0589f,#d93a82); color:#fff; border-radius:16px;
+  box-shadow:0 4px 0 #b02a68, 0 8px 14px rgba(176,42,104,.25);
+}
+#app[data-theme=jardin] .btn:active{ transform:translateY(3px); box-shadow:0 1px 0 #b02a68; }
+#app[data-theme=jardin] .btn.sec{
+  background:#fff; color:var(--txt); border:2px solid var(--line); box-shadow:0 3px 0 #f3b3cd;
+}
+#app[data-theme=jardin] .links button{
+  background:rgba(255,253,246,.94); border:2px solid var(--line); color:#8a3a5c; font-weight:700;
+}
+#app[data-theme=jardin] .icon-btn{ background:#fffdf6; border:2px solid var(--line); }
+#app[data-theme=jardin] .credits{ color:var(--txt); text-shadow:0 0 6px #fff, 0 0 10px #fff; }
+
+/* juego */
+#app[data-theme=jardin] .score,
+#app[data-theme=jardin] .chip{ background:rgba(255,253,246,.95); border:2px solid var(--line); }
+#app[data-theme=jardin] .chip.t{ color:#c76a00; border-color:#f3c46b; }
+#app[data-theme=jardin] .opp .who{ text-shadow:0 0 6px #fff, 0 0 10px #fff; }
+#app[data-theme=jardin] .status{ color:var(--txt); text-shadow:0 0 6px #fff, 0 0 12px #fff; }
+#app[data-theme=jardin] .status b{ color:#c2336f; }
+#app[data-theme=jardin] .meta{ color:var(--txt); }
+#app[data-theme=jardin] .slot{ border:2px dashed rgba(31,70,48,.28); background:rgba(255,255,255,.18); }
+#app[data-theme=jardin] .down-tag{ background:rgba(255,253,246,.92); color:var(--txt); border:1px solid var(--line); }
+#app[data-theme=jardin] .baza .res{ text-shadow:0 0 6px #fff; }
+#app[data-theme=jardin] .res.me{ color:#14803f; }
+#app[data-theme=jardin] .res.opp{ color:#c8283f; }
+#app[data-theme=jardin] .tlab{ background:rgba(255,253,246,.95); border:2px solid var(--line); }
+#app[data-theme=jardin] .tanto-row.opp .tlab{ color:#c76a00; }
+#app[data-theme=jardin] .mine-info{ color:var(--txt); text-shadow:0 0 6px #fff; }
+#app[data-theme=jardin] .hcard svg,
+#app[data-theme=jardin] .hcard img{ filter:drop-shadow(0 5px 6px rgba(31,70,48,.45)); }
+#app[data-theme=jardin] .slot svg,
+#app[data-theme=jardin] .slot img{ filter:drop-shadow(0 3px 5px rgba(31,70,48,.4)); }
+#app[data-theme=jardin] .turn-dot{ background:#f7b500; box-shadow:0 0 10px #f7b500; }
+
+/* botones de acción (truco, envido, quiero…) */
+#app[data-theme=jardin] .acts button{
+  background:#fffdf6; border:2px solid var(--line); color:var(--txt); box-shadow:0 3px 0 #f3b3cd;
+}
+#app[data-theme=jardin] .acts .yes{ background:#3fb56b; border-color:#2f9e5b; color:#fff; box-shadow:0 3px 0 #23783f; }
+#app[data-theme=jardin] .acts .no{ background:#ee5c70; border-color:#e0475b; color:#fff; box-shadow:0 3px 0 #b82f43; }
+#app[data-theme=jardin] .acts .truco{ color:#b85f00; border-color:#f2b24b; background:#fff4d6; box-shadow:0 3px 0 #f2c97d; }
+#app[data-theme=jardin] .acts .env{ color:#1f63b0; border-color:#8cbcf0; background:#eaf4ff; box-shadow:0 3px 0 #b7d6f6; }
+#app[data-theme=jardin] .acts .flor{ color:#c2336f; border-color:#f09bc0; background:#ffe6f1; box-shadow:0 3px 0 #f5b9d2; }
+#app[data-theme=jardin] .acts .mazo{ color:#6b6f6c; }
+#app[data-theme=jardin] .pend{
+  background:linear-gradient(135deg,#fff1b8,#ffe083); border:2px solid #f2b24b; color:#7a4300;
+}
+#app[data-theme=jardin] .pend.wait{ background:#fffdf6; border-color:var(--line); color:var(--mut); }
+#app[data-theme=jardin] .playbar button{ background:var(--acc); box-shadow:0 5px 0 #b02a68, 0 8px 14px rgba(0,0,0,.2); }
+#app[data-theme=jardin] .playbar button.dn{ background:#8aa595; box-shadow:0 5px 0 #6a8576; }
+
+/* cartelitos al cantar */
+#app[data-theme=jardin] .say{ box-shadow:0 6px 16px rgba(31,70,48,.35); border:3px solid #fff; }
+#app[data-theme=jardin] .say.k-truco{ background:#ffc24d; color:#4a2600; }
+#app[data-theme=jardin] .say.k-flor{ background:#ff9ccd; color:#5a0a2c; }
+#app[data-theme=jardin] .toast{ background:rgba(255,253,246,.97); color:var(--txt); border:2px solid var(--line); }
+#app[data-theme=jardin] .conn-banner{ background:#fff1b8; color:#7a4300; }
+
+/* hojas, resultado y reglamento */
+#app[data-theme=jardin] .sheet-bg{ background:rgba(31,70,48,.45); }
+#app[data-theme=jardin] .sheet{ background:#fffdf6; border-top:3px solid var(--line); }
+#app[data-theme=jardin] .sheet h2{ color:#c2336f; }
+#app[data-theme=jardin] .sheet .x{ background:#ffe3ee; }
+#app[data-theme=jardin] .result-sheet{
+  background:#fffdf6; border:3px solid var(--line); box-shadow:0 12px 30px rgba(31,70,48,.35);
+}
+#app[data-theme=jardin] .win{ color:#14803f; }
+#app[data-theme=jardin] .lose{ color:#c8283f; }
+#app[data-theme=jardin] .log div{ border-bottom:1px solid #f3b3cd55; }
+#app[data-theme=jardin] .emojis button,
+#app[data-theme=jardin] .phr button{ background:#ffeaf2; border:2px solid var(--line); }
+#app[data-theme=jardin] .rules p,
+#app[data-theme=jardin] .rules li,
+#app[data-theme=jardin] .reg-body p{ color:#2a4a37; }
+#app[data-theme=jardin] .rules h4,
+#app[data-theme=jardin] .reg-body h3{ color:#c2336f; }
+#app[data-theme=jardin] .reg-top{ background:#fffdf6; border-bottom:2px solid var(--line); }
+#app[data-theme=jardin] .reg-idx{ border-bottom:2px solid var(--line); background:#fff8fb; }
+#app[data-theme=jardin] .reg-idx button{ background:#ffeaf2; border:2px solid var(--line); color:#8a3a5c; }
+
+/* anotador */
+#app[data-theme=jardin] .anot .col{ background:rgba(255,253,246,.95); border:2px solid var(--line); }
+#app[data-theme=jardin] .anot .pm button{ box-shadow:0 3px 0 #b02a68; }
+#app[data-theme=jardin] .anot .pm button.m{ background:#8aa595; box-shadow:0 3px 0 #6a8576; }
+
+/* sala de espera */
+#app[data-theme=jardin] .lobby{ color:var(--txt); }
+#app[data-theme=jardin] .lobby .bigcode{
+  color:#c2336f; background:rgba(255,253,246,.92); border:3px dashed var(--line);
+  border-radius:20px; padding:6px 10px 6px 20px;
+}
+#app[data-theme=jardin] .spinner{ border-color:#f3b3cd; border-top-color:var(--acc); }
+
+/* ---------------- Mariposas y pétalos ---------------- */
+#jardinFx{ position:absolute; inset:0; z-index:55; pointer-events:none; overflow:hidden; display:none; }
+#app[data-theme=jardin] #jardinFx{ display:block; }
+.mariposa{ position:absolute; left:0; top:0; will-change:transform; filter:drop-shadow(0 3px 3px rgba(31,70,48,.28)); }
+.mariposa svg{ display:block; width:100%; height:100%; overflow:visible; }
+.mariposa .ala{ transform-box:fill-box; animation:aletear var(--vel,.28s) ease-in-out infinite alternate; }
+.mariposa .ala.izq{ transform-origin:100% 50%; }
+.mariposa .ala.der{ transform-origin:0% 50%; }
+@keyframes aletear{ from{ transform:scaleX(1); } to{ transform:scaleX(.18); } }
+.petalo{ position:absolute; top:-30px; width:14px; height:18px; border-radius:60% 40% 60% 40%; opacity:.85;
+  animation:caer var(--dur,14s) linear infinite; animation-delay:var(--del,0s); }
+@keyframes caer{
+  0%{ transform:translate(0,-30px) rotate(0deg); opacity:0; }
+  8%{ opacity:.85; }
+  50%{ transform:translate(var(--dx,30px),50vh) rotate(180deg); }
+  100%{ transform:translate(calc(var(--dx,30px) * -0.6),108vh) rotate(380deg); opacity:.6; }
+}
+@media (prefers-reduced-motion: reduce){
+  .mariposa .ala, .petalo{ animation:none; }
+  .petalo{ display:none; }
+}
+
+/* un poco de aire arriba para que el título no se pegue a las rosas */
+#app[data-theme=jardin] #home{ padding-top:34px; }
+
+/* en el reglamento no revolotean, para poder leer tranquila */
+#app:has(#regScreen:not(.hidden)) #jardinFx{ display:none !important; }

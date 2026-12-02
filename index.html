@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#0e1116">
+<meta name="theme-color" content="#a9e49f">
 <title>Truco</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="bot.js"></script>
@@ -173,15 +173,17 @@ input.inp:focus{border-color:var(--acc)}
 .cimg{-webkit-user-drag:none;user-select:none}
 .credits{color:var(--mut);font-size:.74rem;text-align:center;margin:14px 0 4px;line-height:1.5}
 </style>
+<link rel="stylesheet" href="jardin.css">
 </head>
 <body>
-<div id="app" data-theme="oscuro">
+<div id="app" data-theme="jardin">
 <svg id="defs" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
 
 <!-- INICIO -->
 <div id="home" class="screen">
   <h1>Truco<span>.</span></h1>
   <p class="sub">Para jugar de a dos, cada uno en su celu.</p>
+  <p class="dedic">Para Valentina 🌹</p>
   <div id="resumeBox"></div>
   <div class="card-box">
     <label class="lbl">¿Quién sos?</label>
@@ -1400,18 +1402,19 @@ function nextDeck() {
 preloadDeck();
 
 // ================== Temas ==================
-const THEMES = [['oscuro', 'Oscuro'], ['pano', 'Paño verde'], ['color', 'Colorido']];
-let theme = LS.get('truco_theme', 'oscuro');
+const THEMES = [['jardin', 'Jardín 🌹'], ['oscuro', 'Oscuro'], ['pano', 'Paño verde'], ['color', 'Colorido']];
+// clave nueva (v2): así todos arrancan con el Jardín y después cada uno elige el que quiera
+let theme = LS.get('truco_theme2', 'jardin');
 function applyTheme() {
-  if (!THEMES.some(t => t[0] === theme)) theme = 'oscuro';
+  if (!THEMES.some(t => t[0] === theme)) theme = 'jardin';
   $('#app').dataset.theme = theme;
   const m = document.querySelector('meta[name=theme-color]');
-  if (m) m.content = { oscuro: '#0e1116', pano: '#0a1f14', color: '#150d2e' }[theme];
+  if (m) m.content = { jardin: '#a9e49f', oscuro: '#0e1116', pano: '#0a1f14', color: '#150d2e' }[theme];
 }
 function nextTheme() {
   const i = THEMES.findIndex(t => t[0] === theme);
   theme = THEMES[(i + 1) % THEMES.length][0];
-  LS.set('truco_theme', theme); applyTheme();
+  LS.set('truco_theme2', theme); applyTheme();
 }
 applyTheme();
 const themeName = () => THEMES.find(t => t[0] === theme)[1];
@@ -2100,5 +2103,6 @@ $('#anotBody').addEventListener('click', e => {
   if (AN.pts[i] === AN.target) toast(`¡Ganó ${AN.names[i]}!`);
 });
 </script>
+<script src="jardin.js"></script>
 </body>
 </html>
