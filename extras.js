@@ -163,7 +163,8 @@
             <button class="h-btn" data-q="${esc(f.id)}" data-o="${f.oculto ? 0 : 1}">${f.oculto ? '↩ Restaurar' : '🗑 Quitar'}</button></div>
         </div>`).join('') : `<p class="h-vacio">${verQuitadas ? 'No hay partidas quitadas.' : 'Todavía no hay partidas guardadas. ¡A jugar!'}</p>`}</div>
       <button class="btn sec h-quitadas">${verQuitadas ? '← Volver al historial' : `Ver quitadas (${quitadas})`}</button>
-      <p class="h-nota">“Quitar” saca la partida del conteo pero queda guardada: la podés restaurar cuando quieras. Solo se cuentan partidas entre Thiago y Valentina.</p>`;
+      ${verQuitadas && quitadas ? `<button class="btn sec h-limpiar">🧹 Limpiar quitadas (${quitadas})</button>` : ''}
+      <p class="h-nota">“Quitar” saca la partida del conteo pero queda guardada: la podés restaurar cuando quieras. “Limpiar quitadas” las borra para siempre. Solo se cuentan partidas entre Thiago y Valentina.</p>`;
   }
 
   async function cargarHistorial() {
@@ -183,6 +184,18 @@
     const f = e.target.closest('[data-f]');
     if (f) { filtro = f.dataset.f; return pintarHistorial(); }
     if (e.target.closest('.h-quitadas')) { verQuitadas = !verQuitadas; return pintarHistorial(); }
+    const lim = e.target.closest('.h-limpiar');
+    if (lim) {
+      const n = filas.filter(x => x.oculto).length;
+      if (!confirm(`¿Borrar PARA SIEMPRE ${n} partida${n === 1 ? ' quitada' : 's quitadas'}?\nEsto no se puede deshacer.`)) return;
+      lim.disabled = true;
+      const borradas = await Nube.limpiarQuitadas();
+      if (borradas < 0) { toast('No se pudo limpiar, probá de nuevo'); lim.disabled = false; return; }
+      filas = filas.filter(x => !x.oculto);
+      toast(`🧹 ${borradas} partida${borradas === 1 ? '' : 's'} borrada${borradas === 1 ? '' : 's'}`);
+      pintarHistorial();
+      return;
+    }
     const b = e.target.closest('[data-q]');
     if (!b) return;
     const quitar = b.dataset.o === '1';

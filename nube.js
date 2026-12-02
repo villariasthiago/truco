@@ -74,6 +74,15 @@ const Nube = (() => {
     return !error;
   }
 
-  return { presencia, guardar, listar, ocultar, pendientes, vaciarCola, hayNube: () => !!sb };
+  // "Limpiar quitadas" SÍ borra de verdad, pero solo las que ya estaban quitadas (la base no deja borrar otras).
+  // Devuelve cuántas borró, o -1 si falló.
+  async function limpiarQuitadas() {
+    if (!sb) return -1;
+    const { data, error } = await sb.from(TABLA).delete().eq('oculto', true).select('id');
+    if (error) return -1;
+    return (data || []).length;
+  }
+
+  return { presencia, guardar, listar, ocultar, limpiarQuitadas, pendientes, vaciarCola, hayNube: () => !!sb };
 })();
 window.addEventListener('online', () => Nube.vaciarCola());

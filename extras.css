@@ -50,6 +50,7 @@
 .h-res i{ font-style:normal; color:var(--mut); }
 .h-res .gan{ color:var(--acc); font-weight:900; }
 .h-pie{ display:flex; align-items:center; justify-content:space-between; gap:8px; font-weight:700; font-size:.92rem; }
+.h-limpiar{ margin-top:10px; width:100%; color:#c8283f; border-color:#e8a0aa; }
 .h-btn{ background:var(--panel2); border:2px solid var(--line); border-radius:10px; padding:6px 10px; font-size:.82rem; font-weight:700; color:var(--txt); }
 .h-vacio{ text-align:center; color:var(--mut); margin:24px 0; }
 .h-aviso{ background:#fff5db; border:2px solid #f0d58a; color:#7a5200; border-radius:12px; padding:10px 12px; margin-bottom:12px; font-size:.88rem; line-height:1.4; }

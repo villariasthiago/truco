@@ -16,4 +16,6 @@ alter table public.partidas enable row level security;
 create policy "partidas_leer"    on public.partidas for select using (true);
 create policy "partidas_agregar" on public.partidas for insert with check (true);
 create policy "partidas_editar"  on public.partidas for update using (true) with check (true);
--- A propósito NO hay policy de delete: desde la web nadie puede borrar partidas de verdad.
+-- Borrar: solo se pueden borrar de verdad las partidas que ya están "quitadas" (botón "Limpiar quitadas").
+-- Las demás no se pueden borrar desde la web.
+create policy "partidas_borrar_quitadas" on public.partidas for delete using (oculto = true);
