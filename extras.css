@@ -41,6 +41,14 @@
 .h-score small{ font-size:.7rem; font-weight:600; color:var(--mut); }
 .h-score i{ font-style:normal; color:var(--mut); }
 .h-n{ text-align:center; font-size:.8rem; color:var(--mut); }
+.h-objs{ margin-top:8px; padding-top:8px; border-top:1px dashed var(--line); display:flex; flex-direction:column; gap:4px; }
+.h-obj{ display:grid; grid-template-columns:auto 1fr auto 1fr; align-items:center; gap:6px; font-size:.82rem; color:var(--mut); }
+.h-obj b{ color:var(--txt); font-weight:800; }
+.h-obj span:nth-of-type(1){ text-align:right; }
+.h-obj i{ font-style:normal; }
+.h-obj em{ grid-column:1 / -1; font-style:normal; text-align:center; font-size:.72rem; opacity:.8; }
+.h-obj span.lid{ color:var(--acc); font-weight:800; }
+#app[data-theme=jardin] .h-obj span.lid{ color:#c2336f; }
 .h-filtro{ margin-bottom:12px; }
 .h-lista{ display:flex; flex-direction:column; gap:8px; margin-bottom:14px; }
 .h-fila{ background:var(--panel); border:2px solid var(--line); border-radius:14px; padding:10px 12px; }

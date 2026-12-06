@@ -123,21 +123,29 @@
   // ---------------- Pantalla de historial ----------------
   let filas = [], filtro = 'todo', verQuitadas = false, estado = { ok: true, error: '' };
 
+  const OBJ = [15, 30];
+  const vacio = () => ({ Thiago: 0, Valentina: 0, a15: { Thiago: 0, Valentina: 0 }, a30: { Thiago: 0, Valentina: 0 } });
   function resumen() {
-    const r = { online: { Thiago: 0, Valentina: 0 }, anotador: { Thiago: 0, Valentina: 0 }, total: { Thiago: 0, Valentina: 0 } };
+    const r = { online: vacio(), anotador: vacio(), total: vacio() };
     filas.filter(f => !f.oculto && f.ganador).forEach(f => {
-      if (r[f.tipo]) r[f.tipo][f.ganador]++;
-      r.total[f.ganador]++;
+      const sumar = d => { d[f.ganador]++; if (OBJ.indexOf(f.objetivo) >= 0) d['a' + f.objetivo][f.ganador]++; };
+      if (r[f.tipo]) sumar(r[f.tipo]);
+      sumar(r.total);
     });
     return r;
   }
   const tarjeta = (titulo, icono, d) => {
     const n = d.Thiago + d.Valentina;
     const lider = d.Thiago === d.Valentina ? '' : d.Thiago > d.Valentina ? 'Thiago' : 'Valentina';
+    const sub = o => {
+      const x = d['a' + o], m = x.Thiago + x.Valentina;
+      return `<div class="h-obj"><b>A ${o}</b><span class="${x.Thiago > x.Valentina ? 'lid' : ''}">Thiago ${x.Thiago}</span><i>–</i><span class="${x.Valentina > x.Thiago ? 'lid' : ''}">${x.Valentina} Valentina</span><em>${m} partida${m === 1 ? '' : 's'}</em></div>`;
+    };
     return `<div class="h-card ${titulo === 'Total' ? 'total' : ''}">
       <div class="h-tit">${icono} ${titulo}</div>
       <div class="h-score"><span class="${lider === 'Thiago' ? 'lid' : ''}"><small>Thiago</small>${d.Thiago}</span><i>–</i><span class="${lider === 'Valentina' ? 'lid' : ''}"><small>Valentina</small>${d.Valentina}</span></div>
-      <div class="h-n">${n} partida${n === 1 ? '' : 's'}</div></div>`;
+      <div class="h-n">${n} partida${n === 1 ? '' : 's'}</div>
+      <div class="h-objs">${sub(15)}${sub(30)}</div></div>`;
   };
   const fechaCorta = iso => { try { return new Date(iso).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
 
