@@ -31,22 +31,22 @@
 
 /* ---- Historial ---- */
 #histScreen #histBody{ flex:1; }
-.h-cards{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
-.h-card{ background:var(--panel); border:2px solid var(--line); border-radius:16px; padding:10px 12px; }
+.h-cards{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; margin-bottom:14px; }
+.h-card{ min-width:0; box-sizing:border-box; background:var(--panel); border:2px solid var(--line); border-radius:16px; padding:10px 12px; }
 .h-card.total{ grid-column:1 / -1; border-color:var(--acc); }
 .h-tit{ font-weight:800; margin-bottom:4px; }
-.h-score{ display:flex; align-items:center; justify-content:center; gap:14px; font-size:2rem; font-weight:900; }
+.h-score{ display:flex; align-items:center; justify-content:center; gap:10px; font-size:2rem; font-weight:900; }
 .h-score span{ display:flex; flex-direction:column; align-items:center; line-height:1.1; color:var(--mut); }
 .h-score span.lid{ color:var(--acc); }
 .h-score small{ font-size:.7rem; font-weight:600; color:var(--mut); }
 .h-score i{ font-style:normal; color:var(--mut); }
 .h-n{ text-align:center; font-size:.8rem; color:var(--mut); }
 .h-objs{ margin-top:8px; padding-top:8px; border-top:1px dashed var(--line); display:flex; flex-direction:column; gap:4px; }
-.h-obj{ display:grid; grid-template-columns:3.2em 1.6em 1em 1.6em 1fr; align-items:center; font-size:.95rem; color:var(--mut); white-space:nowrap; }
+.h-obj{ display:grid; grid-template-columns:auto minmax(0,1fr) .8em minmax(0,1fr) auto; column-gap:6px; align-items:center; font-size:.95rem; color:var(--mut); white-space:nowrap; }
 .h-obj b{ color:var(--txt); font-weight:800; font-size:.85rem; }
 .h-obj span{ text-align:center; font-weight:800; }
 .h-obj i{ font-style:normal; text-align:center; }
-.h-obj em{ font-style:normal; text-align:right; font-size:.72rem; opacity:.85; }
+.h-obj em{ font-style:normal; text-align:right; font-size:.75rem; opacity:.85; min-width:1.8em; }
 .h-obj span.lid{ color:var(--acc); font-weight:800; }
 #app[data-theme=jardin] .h-obj span.lid{ color:#c2336f; }
 .h-filtro{ margin-bottom:12px; }
