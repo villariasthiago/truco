@@ -139,7 +139,7 @@
     const lider = d.Thiago === d.Valentina ? '' : d.Thiago > d.Valentina ? 'Thiago' : 'Valentina';
     const sub = o => {
       const x = d['a' + o], m = x.Thiago + x.Valentina;
-      return `<div class="h-obj"><b>A ${o}</b><span class="${x.Thiago > x.Valentina ? 'lid' : ''}">Thiago ${x.Thiago}</span><i>–</i><span class="${x.Valentina > x.Thiago ? 'lid' : ''}">${x.Valentina} Valentina</span><em>${m} partida${m === 1 ? '' : 's'}</em></div>`;
+      return `<div class="h-obj"><b>A ${o}</b><span class="${x.Thiago > x.Valentina ? 'lid' : ''}">${x.Thiago}</span><i>–</i><span class="${x.Valentina > x.Thiago ? 'lid' : ''}">${x.Valentina}</span><em>${m} partida${m === 1 ? '' : 's'}</em></div>`;
     };
     return `<div class="h-card ${titulo === 'Total' ? 'total' : ''}">
       <div class="h-tit">${icono} ${titulo}</div>

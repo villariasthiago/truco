@@ -1,5 +1,5 @@
 // Cache simple para abrir el juego y el reglamento sin conexión
-const C = 'truco-v8';
+const C = 'truco-v9';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./', './index.html', './jardin.css', './jardin.js', './jardin.svg', './verde.css', './extras.css', './extras.js', './nube.js', './icono.svg', './manifest.webmanifest']).catch(() => {}))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
