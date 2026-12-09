@@ -126,6 +126,10 @@ body[data-theme=jardin]{ background:#a9e49f; }
 
 /* anotador */
 #app[data-theme=jardin] .anot .col{ background:rgba(255,253,246,.95); border:2px solid var(--line); }
+#app[data-theme=jardin] .anot .col.reparte{ background:#ffd3e5; border-color:#e8478f; box-shadow:0 0 0 3px #e8478f,0 0 20px #ff8fbf; }
+#app[data-theme=jardin] .anot .col .rep::after{ content:" 🌸"; }
+#app[data-theme=jardin] .s-chip, #app[data-theme=jardin] .s-fila{ background:#fffdf6; }
+#app[data-theme=jardin] .s-chip.on{ border-color:#e8478f; background:#ffeaf2; }
 #app[data-theme=jardin] .anot .pm button{ box-shadow:0 3px 0 #b02a68; }
 #app[data-theme=jardin] .anot .pm button.m{ background:#8aa595; box-shadow:0 3px 0 #6a8576; }
 

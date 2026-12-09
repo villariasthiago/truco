@@ -50,7 +50,7 @@ const Nube = (() => {
       return true;
     } catch (e) { return false; } finally { vaciando = false; }
   }
-  // p = { id, tipo: 'online' | 'anotador', objetivo, thiago, valentina, ganador: 'Thiago' | 'Valentina' | null }
+  // p = { id, tipo: 'online' | 'anotador', objetivo, thiago, valentina, ganador: 'Thiago' | 'Valentina' | null, serie?, juego? }
   async function guardar(p) {
     const q = cola().filter(x => x.id !== p.id);
     q.push(p);
@@ -74,6 +74,13 @@ const Nube = (() => {
     return !error;
   }
 
+  // Une una partida ya guardada a una serie (partido, revancha, bueno)
+  async function marcarSerie(id, serie, juego) {
+    if (!sb) return false;
+    const { error } = await sb.from(TABLA).update({ serie, juego }).eq('id', id);
+    return !error;
+  }
+
   // "Limpiar quitadas" SÍ borra de verdad, pero solo las que ya estaban quitadas (la base no deja borrar otras).
   // Devuelve cuántas borró, o -1 si falló.
   async function limpiarQuitadas() {
@@ -83,6 +90,6 @@ const Nube = (() => {
     return (data || []).length;
   }
 
-  return { presencia, guardar, listar, ocultar, limpiarQuitadas, pendientes, vaciarCola, hayNube: () => !!sb };
+  return { presencia, guardar, listar, ocultar, marcarSerie, limpiarQuitadas, pendientes, vaciarCola, hayNube: () => !!sb };
 })();
 window.addEventListener('online', () => Nube.vaciarCola());

@@ -110,14 +110,17 @@
   };
 
   // Anotador: se guarda al llegar al objetivo (solo si los nombres son Thiago y Valentina).
-  window.registrarAnotador = () => {
+  // silencioso = solo actualizar a qué serie pertenece una partida ya guardada
+  window.registrarAnotador = (silencioso) => {
     if (!esTV(AN.names[0], AN.names[1])) return;
     const gano = AN.pts.findIndex(p => p >= AN.target);
     if (gano < 0 && !AN.gid) return;
+    if (silencioso && !AN.gid) return;
     if (!AN.gid) AN.gid = 'a-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     const pts = {}; pts[AN.names[0]] = AN.pts[0]; pts[AN.names[1]] = AN.pts[1];
-    Nube.guardar({ id: AN.gid, tipo: 'anotador', objetivo: AN.target, thiago: pts.Thiago, valentina: pts.Valentina, ganador: gano < 0 ? null : AN.names[gano] });
-    if (gano >= 0) toast('📊 Partida guardada en el historial');
+    Nube.guardar({ id: AN.gid, tipo: 'anotador', objetivo: AN.target, thiago: pts.Thiago, valentina: pts.Valentina, ganador: gano < 0 ? null : AN.names[gano], serie: AN.serie ? AN.serie.id : null, juego: AN.serie ? AN.serie.res.length + 1 : null });
+    LS.set('truco_anot', AN); // que no se pierda el id si se cierra la app
+    if (gano >= 0 && !silencioso) toast('📊 Partida guardada en el historial');
   };
 
   // ---------------- Pantalla de historial ----------------
@@ -149,6 +152,14 @@
   };
   const fechaCorta = iso => { try { return new Date(iso).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
 
+  // "Revancha · serie Thiago 1-1" para las partidas que son parte de una serie
+  function serieDe(f) {
+    if (!f.serie) return '';
+    const m = { Thiago: 0, Valentina: 0 };
+    filas.filter(x => x.serie === f.serie && !x.oculto && x.ganador).forEach(x => m[x.ganador]++);
+    return `<div class="h-serie">${['Partido', 'Revancha', 'Bueno'][f.juego - 1] || 'Serie'} · serie Thiago ${m.Thiago}-${m.Valentina} Valentina</div>`;
+  }
+
   function pintarHistorial() {
     const r = resumen();
     const pend = Nube.pendientes();
@@ -167,6 +178,7 @@
             <i>–</i>
             <span class="${f.ganador === 'Valentina' ? 'gan' : ''}">${f.valentina} Valentina</span>
           </div>
+          ${serieDe(f)}
           <div class="h-pie">${f.ganador ? '🏆 ' + f.ganador : '<em>sin terminar</em>'}
             <button class="h-btn" data-q="${esc(f.id)}" data-o="${f.oculto ? 0 : 1}">${f.oculto ? '↩ Restaurar' : '🗑 Quitar'}</button></div>
         </div>`).join('') : `<p class="h-vacio">${verQuitadas ? 'No hay partidas quitadas.' : 'Todavía no hay partidas guardadas. ¡A jugar!'}</p>`}</div>

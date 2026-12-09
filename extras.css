@@ -71,3 +71,4 @@
 #app[data-theme=jardin] .pres{ text-shadow:none; }
 #app[data-theme=verde] .h-card, #app[data-theme=verde] .h-fila{ border-width:3px; border-radius:6px; box-shadow:0 4px 0 #04110a; }
 #app[data-theme=verde] #histScreen h2{ color:#f3f1e6; }
+.h-serie{text-align:center;font-size:.75rem;opacity:.8;margin-top:2px}

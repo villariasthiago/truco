@@ -37,6 +37,9 @@ body[data-theme=verde]{ background:#06120b; }
   border:3px solid #3b7a56; border-radius:6px; box-shadow:0 5px 0 #04110a;
 }
 #app[data-theme=verde] .sheet{ border-radius:10px 10px 0 0; box-shadow:none; }
+#app[data-theme=verde] .s-chip, #app[data-theme=verde] .s-fila{ border-width:3px; border-radius:4px; }
+#app[data-theme=verde] .anot .col.reparte{ border-color:#f2c14e; background:#4a4a1e; box-shadow:0 0 0 3px #f2c14e,0 5px 0 3px #04110a; }
+#app[data-theme=verde] .anot .col .rep{ border-radius:3px; background:#f2c14e; color:#1b1405; font-family:inherit; text-transform:uppercase; }
 #app[data-theme=verde] .btn,
 #app[data-theme=verde] .acts button,
 #app[data-theme=verde] .playbar button,

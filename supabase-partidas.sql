@@ -11,6 +11,9 @@ create table if not exists public.partidas (
   oculto    boolean not null default false                      -- "quitada" del conteo, pero guardada
 );
 
+-- Series (partido, revancha, bueno)
+alter table public.partidas add column if not exists serie text, add column if not exists juego int;
+
 alter table public.partidas enable row level security;
 
 create policy "partidas_leer"    on public.partidas for select using (true);

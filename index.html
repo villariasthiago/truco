@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="nube.js"></script>
+<script src="nube.js?v=12"></script>
 <style>
 :root{
   --bg:#0e1116;--panel:#171b23;--panel2:#1f2430;--line:#2a3140;--txt:#e9ecf2;--mut:#8b93a5;
@@ -155,6 +155,28 @@ input.inp:focus{border-color:var(--acc)}
 .anot .pm{display:flex;gap:6px;margin-top:6px}
 .anot .pm button{flex:1;padding:12px 0;border-radius:12px;font-size:1.2rem;font-weight:800;background:var(--acc);color:#fff}
 .anot .pm button.m{background:#384054}
+.anot-ops{flex:none}
+.anot-ops .seg{margin-bottom:10px}
+.anot-ops .seg button{padding:8px 4px}
+.serie{flex:none;margin-bottom:10px}
+.s-chips{display:flex;gap:6px}
+.s-chip{flex:1;min-width:0;background:var(--panel2);border:2px solid var(--line);border-radius:10px;padding:5px 2px;text-align:center;font-size:.72rem}
+.s-chip b{display:block;font-size:.78rem}
+.s-chip.on{border-color:var(--acc)}
+.serie .btn{margin-top:8px;padding:10px;font-size:.95rem}
+.s-fin{text-align:center;font-weight:800;margin-top:8px}
+.s-ayuda{font-size:.85rem;color:var(--mut);margin:0 0 8px}
+.s-fila{display:flex;gap:10px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:.85rem}
+.s-fila input{width:20px;height:20px;flex:none}
+.s-fila+.btn,#sArmar{margin-top:10px}
+.anot .col .rep{visibility:hidden;font-size:.72rem;font-weight:800;border-radius:20px;padding:3px 10px;background:var(--acc);color:#fff}
+.anot .col.reparte .rep{visibility:visible}
+.anot .col.reparte{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 22%,var(--panel2));box-shadow:0 0 0 2px var(--acc),0 0 18px color-mix(in srgb,var(--acc) 55%,transparent)}
+.rep-barra{height:5px;margin-top:8px;border-radius:4px;background:#0004;overflow:hidden}
+.rep-barra i{display:block;height:100%;background:var(--acc);animation:repBarra linear forwards}
+@keyframes repBarra{from{width:100%}to{width:0}}
+#anotScreen .fos svg{width:46px;height:46px}
+#anotScreen .fos{gap:3px;margin:4px 0}
 .lobby{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px}
 .lobby .bigcode{font-size:3rem;font-weight:800;letter-spacing:10px;color:var(--acc);margin:10px 0}
 .spinner{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:spin 1s linear infinite;margin:16px auto}
@@ -210,9 +232,9 @@ input.inp:focus{border-color:var(--acc)}
   #home .credits{margin-top:6px}
 }
 </style>
-<link rel="stylesheet" href="jardin.css">
-<link rel="stylesheet" href="verde.css">
-<link rel="stylesheet" href="extras.css?v=11">
+<link rel="stylesheet" href="jardin.css?v=12">
+<link rel="stylesheet" href="verde.css?v=12">
+<link rel="stylesheet" href="extras.css?v=12">
 </head>
 <body>
 <div id="app" data-theme="jardin">
@@ -262,7 +284,11 @@ input.inp:focus{border-color:var(--acc)}
     <button class="icon-btn" id="anotBack" style="flex:none">←</button>
     <h2 style="margin:0;flex:1">Anotador</h2>
   </div>
-  <div class="seg" id="anotTarget" style="flex:none"><button data-v="15">A 15</button><button data-v="30">A 30</button></div>
+  <div class="row anot-ops">
+    <div class="seg" id="anotTarget"><button data-v="15">A 15</button><button data-v="30">A 30</button></div>
+    <div class="seg" id="anotModo"><button data-m="suelto">Suelto</button><button data-m="serie">Serie</button></div>
+  </div>
+  <div id="anotSerie" class="serie hidden"></div>
   <div class="anot" id="anotBody"></div>
   <div class="row" style="margin-top:14px;flex:none"><button class="btn sec" id="anotReset">Nuevo partido</button><button class="btn sec" id="anotNames"></button></div>
 </div>
@@ -2108,33 +2134,151 @@ function toast(t) {
 let AN = LS.get('truco_anot', { target: 30, names: ['Thiago', 'Valentina'], pts: [0, 0] });
 const AN_SETS = [['Thiago', 'Valentina'], ['Nosotros', 'Ellos']];
 if (!AN_SETS.some(x => x[0] === AN.names[0] && x[1] === AN.names[1])) AN.names = AN_SETS[0].slice(); // solo hay dos opciones de nombres
+// Reparto: AN.dealer = quién reparte ahora, AN.first = quién repartió primero en este partido.
+// AN.pend = mano que se está anotando: cambia el reparto cuando pasan MANO_MS sin tocar nada.
+// AN.serie = null (partido suelto) o { id, res: [partidos ya cerrados: { w, pts, gid }] }
+const MANO_MS = 6000;
+const JUEGOS = ['Partido', 'Revancha', 'Bueno'];
+const sorteo = () => (Math.random() < 0.5 ? 0 : 1);
+let manoTimer = null;
+const ganadorAn = () => AN.pts.findIndex(p => p >= AN.target);
+function darReparto(d) { AN.dealer = AN.first = d; AN.pend = null; }
+if (AN.dealer !== 0 && AN.dealer !== 1) darReparto(sorteo());
+// puntos de la serie, contando el partido en curso si ya terminó
+function serieMarcador() {
+  const m = [0, 0];
+  AN.serie.res.forEach(r => m[r.w]++);
+  if (ganadorAn() >= 0) m[ganadorAn()]++;
+  return m;
+}
+function programarMano() {
+  clearTimeout(manoTimer);
+  if (!AN.pend) return;
+  manoTimer = setTimeout(() => {
+    AN.dealer = 1 - AN.dealer; AN.pend = null;
+    renderAnot();
+    if (!$('#anotScreen').classList.contains('hidden')) toast(`🃏 Ahora reparte ${AN.names[AN.dealer]}`);
+  }, Math.max(0, AN.pend.hasta - Date.now()));
+}
+function renderSerie() {
+  const box = $('#anotSerie');
+  box.classList.toggle('hidden', !AN.serie);
+  if (!AN.serie) { box.innerHTML = ''; return; }
+  const m = serieMarcador(), g = ganadorAn(), n = AN.serie.res.length;
+  const campeon = m.findIndex(x => x >= 2);
+  const chips = JUEGOS.map((t, k) => {
+    const w = k < n ? AN.serie.res[k].w : k === n ? g : -1;
+    const estado = w >= 0 ? `✅ ${esc(AN.names[w])}` : campeon >= 0 ? '—' : k === n ? '▶ En juego' : 'Falta';
+    return `<div class="s-chip ${k === n && g < 0 ? 'on' : ''}"><b>${t}</b><span>${estado}</span></div>`;
+  }).join('');
+  let pie = '';
+  if (campeon >= 0) pie = `<div class="s-fin">🏆 Serie para ${esc(AN.names[campeon])} ${m[campeon]}-${m[1 - campeon]}</div><button class="btn" data-s="nueva">Nueva serie</button>`;
+  else if (g >= 0) pie = `<button class="btn" data-s="sigue">Jugar ${n === 0 ? 'la revancha' : 'el bueno'} →</button>`;
+  if (!n && campeon < 0 && (g >= 0 || (!AN.pts[0] && !AN.pts[1]))) pie += '<button class="btn sec" data-s="armar">Armar con partidos ya anotados</button>';
+  box.innerHTML = `<div class="s-chips">${chips}</div>${pie}`;
+}
 function renderAnot() {
   $('#anotTarget').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.v === AN.target));
-  $('#anotBody').innerHTML = [0, 1].map(i => `<div class="col">
+  $('#anotModo').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.m === 'serie') === !!AN.serie));
+  renderSerie();
+  const resta = AN.pend ? Math.max(0, AN.pend.hasta - Date.now()) : 0;
+  $('#anotBody').innerHTML = [0, 1].map(i => `<div class="col ${AN.dealer === i ? 'reparte' : ''}">
     <div class="nm">${esc(AN.names[i])}</div>
+    <button class="rep" data-rep="1" aria-label="Cambiar quién reparte">🃏 Reparte</button>
     <div class="big">${AN.pts[i]}</div>${fosforos(AN.pts[i], AN.target)}
-    <div class="pm"><button class="m" data-an="${i}" data-d="-1">−</button><button data-an="${i}" data-d="1">+</button></div></div>`).join('');
+    <div class="pm"><button class="m" data-an="${i}" data-d="-1">−</button><button data-an="${i}" data-d="1">+</button></div>
+    ${AN.dealer === i && AN.pend ? `<div class="rep-barra"><i style="animation-duration:${MANO_MS}ms;animation-delay:-${MANO_MS - resta}ms"></i></div>` : ''}</div>`).join('');
   $('#anotNames').textContent = `Nombres: ${AN.names[0]} / ${AN.names[1]}`;
+  $('#anotReset').textContent = AN.serie ? 'Nueva serie' : 'Nuevo partido';
   LS.set('truco_anot', AN);
+}
+function partidoNuevo(dealer) { AN.pts = [0, 0]; AN.gid = null; darReparto(dealer); clearTimeout(manoTimer); }
+const serieNueva = () => ({ id: 's-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), res: [] });
+function avisarReparto() { toast(`🃏 Sorteo: reparte ${AN.names[AN.dealer]}`); }
+function reiniciarAnot(texto) {
+  if (!confirm(texto)) return;
+  if (AN.serie) AN.serie = serieNueva();
+  partidoNuevo(sorteo()); renderAnot(); avisarReparto();
+}
+// Elegir partidos ya guardados para seguir la serie desde donde quedó
+async function armarSerie() {
+  sheet('<button class="x">✕</button><h2>Armar serie</h2><p>Cargando…</p>');
+  const r = await Nube.listar();
+  if (!$('#overlay .sheet')) return;
+  const lista = (r.filas || []).filter(f => f.tipo === 'anotador' && f.ganador && !f.oculto).slice(0, 8);
+  const cuando = iso => new Date(iso).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  sheet(`<button class="x">✕</button><h2>Armar serie</h2>
+    <p class="s-ayuda">Marcá el partido, o el partido y la revancha. Se ordenan por hora.</p>
+    ${lista.map((f, k) => `<label class="s-fila"><input type="checkbox" value="${k}"><span>${cuando(f.creado)} · a ${f.objetivo}<br>Thiago ${f.thiago} – ${f.valentina} Valentina</span></label>`).join('') || '<p>No hay partidos del anotador guardados.</p>'}
+    ${lista.length ? '<button class="btn" id="sArmar">Seguir desde acá</button>' : ''}`);
+  const ok = $('#sArmar'); if (!ok) return;
+  ok.onclick = () => {
+    const sel = [...$('#overlay').querySelectorAll('input:checked')].map(x => lista[+x.value]).sort((x, y) => new Date(x.creado) - new Date(y.creado));
+    if (sel.length < 1 || sel.length > 2) return toast('Marcá uno o dos partidos');
+    if (sel.length === 2 && sel[0].ganador === sel[1].ganador) return toast('Los ganó la misma persona: no hay bueno');
+    AN.names = AN_SETS[0].slice();
+    AN.target = sel[sel.length - 1].objetivo || AN.target;
+    AN.serie = serieNueva();
+    AN.serie.res = sel.map(f => ({ w: AN.names.indexOf(f.ganador), pts: [f.thiago, f.valentina], gid: f.id }));
+    partidoNuevo(sorteo());
+    closeSheet(); renderAnot(); avisarReparto();
+    sel.forEach((f, k) => Nube.marcarSerie(f.id, AN.serie.id, k + 1));
+  };
 }
 $('#btnAnot').onclick = () => { show('#anotScreen'); renderAnot(); };
 $('#btnRules').onclick = () => openRules();
 $('#btnTheme').onclick = () => { nextTheme(); toast('Tema: ' + themeName()); };
 $('#btnDeck').onclick = () => { if (!nextDeck()) return toast('El Jardín usa las cartas dibujadas (los pixel están en Verde)'); toast('Mazo: ' + deckName()); };
 $('#anotBack').onclick = () => show('#home');
-$('#anotTarget').onclick = e => { const b = e.target.closest('button'); if (!b) return; AN.target = +b.dataset.v; AN.pts = AN.pts.map(p => Math.min(p, AN.target)); renderAnot(); };
+$('#anotTarget').onclick = e => { const b = e.target.closest('button'); if (!b) return; AN.target = +b.dataset.v; AN.pts = AN.pts.map(p => Math.min(p, AN.target)); AN.pend = null; clearTimeout(manoTimer); renderAnot(); };
+$('#anotModo').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const serie = b.dataset.m === 'serie';
+  if (serie === !!AN.serie) return;
+  if (!serie && AN.serie.res.length && !confirm('¿Salir de la serie? Los partidos jugados quedan en el historial.')) return;
+  AN.serie = serie ? serieNueva() : null; // el partido en curso pasa a ser el primero de la serie
+  renderAnot();
+  if (window.registrarAnotador) registrarAnotador(true);
+};
+$('#anotSerie').onclick = e => {
+  const b = e.target.closest('[data-s]'); if (!b) return;
+  if (b.dataset.s === 'armar') return armarSerie();
+  if (b.dataset.s === 'nueva') { AN.serie = serieNueva(); partidoNuevo(sorteo()); renderAnot(); return avisarReparto(); }
+  const g = ganadorAn(); if (g < 0) return;
+  AN.serie.res.push({ w: g, pts: AN.pts.slice(), gid: AN.gid });
+  const revancha = AN.serie.res.length === 1;
+  partidoNuevo(revancha ? 1 - AN.first : sorteo()); // revancha: reparte el otro; bueno: sorteo
+  renderAnot();
+  if (revancha) toast(`🃏 Revancha: reparte ${AN.names[AN.dealer]}`); else avisarReparto();
+};
 $('#anotNames').onclick = () => { AN.names = AN_SETS[AN.names[0] === 'Thiago' ? 1 : 0].slice(); renderAnot(); }; // cambia los nombres sin tocar los puntos
-$('#anotReset').onclick = () => { if (confirm('¿Empezar de cero?')) { AN.pts = [0, 0]; AN.gid = null; renderAnot(); } };
+$('#anotReset').onclick = () => reiniciarAnot(AN.serie ? '¿Empezar una serie de cero?' : '¿Empezar de cero?');
 $('#anotBody').addEventListener('click', e => {
+  if (e.target.closest('[data-rep]')) { // corregir a mano
+    AN.dealer = 1 - AN.dealer;
+    if (!AN.pts[0] && !AN.pts[1]) AN.first = AN.dealer;
+    AN.pend = null; clearTimeout(manoTimer);
+    return renderAnot();
+  }
   const b = e.target.closest('[data-an]'); if (!b) return;
   const i = +b.dataset.an;
+  const antes = AN.pts.slice();
+  const g0 = ganadorAn();
+  if (g0 >= 0 && +b.dataset.d > 0) return; // el partido ya terminó
   AN.pts[i] = Math.max(0, Math.min(AN.target, AN.pts[i] + +b.dataset.d));
+  if (AN.pts[i] === antes[i]) return;
+  // La mano terminó si, respecto de como estaba antes de empezar a anotar, alguien sumó
+  const base = AN.pend ? AN.pend.base : antes;
+  const sumo = AN.pts.some((p, k) => p > base[k]);
+  AN.pend = sumo && ganadorAn() < 0 ? { base, hasta: Date.now() + MANO_MS } : null;
+  programarMano();
   renderAnot();
-  if (AN.pts[i] === AN.target) toast(`¡Ganó ${AN.names[i]}!`);
+  if (g0 < 0 && ganadorAn() >= 0) toast(`¡Ganó ${AN.names[ganadorAn()]}!`);
   if (window.registrarAnotador) registrarAnotador();
 });
+programarMano();
 </script>
 <script src="jardin.js"></script>
-<script src="extras.js?v=11"></script>
+<script src="extras.js?v=12"></script>
 </body>
 </html>
