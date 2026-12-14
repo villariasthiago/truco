@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="nube.js?v=13"></script>
+<script src="nube.js?v=14"></script>
 <style>
 :root{
   --bg:#0e1116;--panel:#171b23;--panel2:#1f2430;--line:#2a3140;--txt:#e9ecf2;--mut:#8b93a5;
@@ -149,6 +149,8 @@ input.inp:focus{border-color:var(--acc)}
 .anot .col{flex:1;background:var(--panel2);border-radius:14px;padding:10px;text-align:center;border:1px solid var(--line)}
 .anot .col .nm{font-weight:700;margin-bottom:2px;background:transparent;border:0;color:var(--txt);text-align:center;width:100%;font-size:1rem}
 .anot .big{font-size:2rem;font-weight:800}
+.anot .col .nm-edit{font-family:inherit;border-bottom:1px dashed var(--mut);outline:none;min-width:0}
+.anot .col .nm-edit:focus{border-bottom-color:var(--acc)}
 .fos{display:flex;flex-direction:column;align-items:center;gap:4px;margin:6px 0}
 .fos svg{width:58px;height:58px}
 .fos .div{width:80%;border-top:2px dashed var(--acc);margin:4px 0;font-size:.65rem;color:var(--acc);padding-top:2px}
@@ -232,10 +234,10 @@ input.inp:focus{border-color:var(--acc)}
   #home .credits{margin-top:6px}
 }
 </style>
-<link rel="stylesheet" href="jardin.css?v=13">
-<link rel="stylesheet" href="verde.css?v=13">
-<link rel="stylesheet" href="extras.css?v=13">
-<link rel="stylesheet" href="chinchon.css?v=13">
+<link rel="stylesheet" href="jardin.css?v=14">
+<link rel="stylesheet" href="verde.css?v=14">
+<link rel="stylesheet" href="extras.css?v=14">
+<link rel="stylesheet" href="chinchon.css?v=14">
 </head>
 <body>
 <div id="app" data-theme="jardin">
@@ -2138,7 +2140,8 @@ function toast(t) {
 // ================== Anotador manual ==================
 let AN = LS.get('truco_anot', { target: 30, names: ['Thiago', 'Valentina'], pts: [0, 0] });
 const AN_SETS = [['Thiago', 'Valentina'], ['Nosotros', 'Ellos']];
-if (!AN_SETS.some(x => x[0] === AN.names[0] && x[1] === AN.names[1])) AN.names = AN_SETS[0].slice(); // solo hay dos opciones de nombres
+if (!AN_SETS.some(x => x[0] === AN.names[0])) AN.names = AN_SETS[0].slice(); // el segundo nombre se puede escribir a mano
+const rivalPorDefecto = () => AN_SETS.find(x => x[0] === AN.names[0])[1];
 // Reparto: AN.dealer = quién reparte ahora, AN.first = quién repartió primero en este partido.
 // AN.pend = mano que se está anotando: cambia el reparto cuando pasan MANO_MS sin tocar nada.
 // AN.serie = null (partido suelto) o { id, res: [partidos ya cerrados: { w, pts, gid }] }
@@ -2187,12 +2190,14 @@ function renderAnot() {
   $('#anotModo').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.m === 'serie') === !!AN.serie));
   renderSerie();
   const resta = AN.pend ? Math.max(0, AN.pend.hasta - Date.now()) : 0;
+  const escribiendo = document.activeElement && document.activeElement.classList.contains('nm-edit');
   $('#anotBody').innerHTML = [0, 1].map(i => `<div class="col ${AN.dealer === i ? 'reparte' : ''}">
-    <div class="nm">${esc(AN.names[i])}</div>
+    ${i ? `<input class="nm nm-edit" maxlength="12" value="${esc(AN.names[i])}" aria-label="Cambiar nombre" title="Tocá para cambiar el nombre">` : `<div class="nm">${esc(AN.names[i])}</div>`}
     <button class="rep" data-rep="1" aria-label="Cambiar quién reparte">🃏 Reparte</button>
     <div class="big">${AN.pts[i]}</div>${fosforos(AN.pts[i], AN.target)}
     <div class="pm"><button class="m" data-an="${i}" data-d="-1">−</button><button data-an="${i}" data-d="1">+</button></div>
     ${AN.dealer === i && AN.pend ? `<div class="rep-barra"><i style="animation-duration:${MANO_MS}ms;animation-delay:-${MANO_MS - resta}ms"></i></div>` : ''}</div>`).join('');
+  if (escribiendo) { const c = $('#anotBody .nm-edit'); c.focus(); c.setSelectionRange(c.value.length, c.value.length); }
   $('#anotNames').textContent = `Nombres: ${AN.names[0]} / ${AN.names[1]}`;
   $('#anotReset').textContent = AN.serie ? 'Nueva serie' : 'Nuevo partido';
   LS.set('truco_anot', AN);
@@ -2257,6 +2262,16 @@ $('#anotSerie').onclick = e => {
   if (revancha) toast(`🃏 Revancha: reparte ${AN.names[AN.dealer]}`); else avisarReparto();
 };
 $('#anotNames').onclick = () => { AN.names = AN_SETS[AN.names[0] === 'Thiago' ? 1 : 0].slice(); renderAnot(); }; // cambia los nombres sin tocar los puntos
+// Nombre del rival (si no juega Valentina). Se actualiza sin redibujar para no perder toques en +/−.
+// Con otro nombre el partido no va al historial.
+$('#anotBody').addEventListener('input', e => {
+  if (!e.target.classList.contains('nm-edit')) return;
+  const v = e.target.value.trim();
+  AN.names[1] = !v || v.toLowerCase() === rivalPorDefecto().toLowerCase() ? rivalPorDefecto() : v;
+  $('#anotNames').textContent = `Nombres: ${AN.names[0]} / ${AN.names[1]}`;
+  renderSerie(); LS.set('truco_anot', AN);
+});
+$('#anotBody').addEventListener('focusout', e => { if (e.target.classList.contains('nm-edit')) e.target.value = AN.names[1]; });
 $('#anotReset').onclick = () => reiniciarAnot(AN.serie ? '¿Empezar una serie de cero?' : '¿Empezar de cero?');
 $('#anotBody').addEventListener('click', e => {
   if (e.target.closest('[data-rep]')) { // corregir a mano
@@ -2284,7 +2299,7 @@ $('#anotBody').addEventListener('click', e => {
 programarMano();
 </script>
 <script src="jardin.js"></script>
-<script src="extras.js?v=13"></script>
-<script src="chinchon.js?v=13"></script>
+<script src="extras.js?v=14"></script>
+<script src="chinchon.js?v=14"></script>
 </body>
 </html>

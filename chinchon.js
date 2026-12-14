@@ -44,6 +44,7 @@
     const ids = [...Array(CH.n).keys()];
     box.innerHTML = `
       <div class="seg ch-n">${[2, 3, 4].map(k => `<button data-n="${k}" class="${k === CH.n ? 'on' : ''}">${k} jug.</button>`).join('')}</div>
+      <p class="s-ayuda">✏️ Tocá un nombre para cambiarlo.</p>
       <div class="ch-jugadores">${ids.map(i => `
         <div class="ch-col ${e.fuera[i] ? 'fuera' : ''} ${!e.terminado && i === rep ? 'reparte' : ''}">
           <input class="ch-nombre" data-nom="${i}" maxlength="12" value="${esc(CH.names[i])}" aria-label="Nombre del jugador ${i + 1}">
