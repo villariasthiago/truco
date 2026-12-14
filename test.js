@@ -153,3 +153,16 @@ console.log('OK');
   const s3 = T.newGame({ target: 30, flor: false }, ['A', 'B']); s3.score = [10, 7];
   console.log('mazo OK');
 }
+
+// Chinchón
+const CH = require('./chinchon.js');
+assert.deepStrictEqual(CH.estado([[100, 5]], 2).fuera, [false, false]); // 100 justo sigue
+assert.strictEqual(CH.estado([[101, 5]], 2).ganador, 1);
+assert.strictEqual(CH.estado([[30, -10]], 2).tot[1], -10);
+assert.strictEqual(CH.estado([[101, 5, 7]], 3).terminado, false);
+assert.strictEqual(CH.estado([[101, 5, 7], [null, 100, 0]], 3).ganador, 2);
+assert.strictEqual(CH.estado([[105, 120]], 2).ganador, 0);
+assert.strictEqual(CH.estado([[105, 105]], 2).terminado, true);
+assert.strictEqual(CH.quienReparte([], 4, 0), 0);
+assert.strictEqual(CH.quienReparte([[0, 101, 0]], 3, 0), 2); // saltea al eliminado
+console.log('chinchón OK');

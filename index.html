@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="nube.js?v=12"></script>
+<script src="nube.js?v=13"></script>
 <style>
 :root{
   --bg:#0e1116;--panel:#171b23;--panel2:#1f2430;--line:#2a3140;--txt:#e9ecf2;--mut:#8b93a5;
@@ -232,9 +232,10 @@ input.inp:focus{border-color:var(--acc)}
   #home .credits{margin-top:6px}
 }
 </style>
-<link rel="stylesheet" href="jardin.css?v=12">
-<link rel="stylesheet" href="verde.css?v=12">
-<link rel="stylesheet" href="extras.css?v=12">
+<link rel="stylesheet" href="jardin.css?v=13">
+<link rel="stylesheet" href="verde.css?v=13">
+<link rel="stylesheet" href="extras.css?v=13">
+<link rel="stylesheet" href="chinchon.css?v=13">
 </head>
 <body>
 <div id="app" data-theme="jardin">
@@ -284,6 +285,8 @@ input.inp:focus{border-color:var(--acc)}
     <button class="icon-btn" id="anotBack" style="flex:none">←</button>
     <h2 style="margin:0;flex:1">Anotador</h2>
   </div>
+  <div class="seg" id="anotJuego"><button data-j="truco" class="on">Truco</button><button data-j="chinchon">Chinchón</button></div>
+  <div id="anotTruco">
   <div class="row anot-ops">
     <div class="seg" id="anotTarget"><button data-v="15">A 15</button><button data-v="30">A 30</button></div>
     <div class="seg" id="anotModo"><button data-m="suelto">Suelto</button><button data-m="serie">Serie</button></div>
@@ -291,6 +294,8 @@ input.inp:focus{border-color:var(--acc)}
   <div id="anotSerie" class="serie hidden"></div>
   <div class="anot" id="anotBody"></div>
   <div class="row" style="margin-top:14px;flex:none"><button class="btn sec" id="anotReset">Nuevo partido</button><button class="btn sec" id="anotNames"></button></div>
+  </div>
+  <div id="anotChinchon" class="hidden"></div>
 </div>
 
 <!-- HISTORIAL -->
@@ -2157,7 +2162,7 @@ function programarMano() {
   manoTimer = setTimeout(() => {
     AN.dealer = 1 - AN.dealer; AN.pend = null;
     renderAnot();
-    if (!$('#anotScreen').classList.contains('hidden')) toast(`🃏 Ahora reparte ${AN.names[AN.dealer]}`);
+    if (!$('#anotScreen').classList.contains('hidden') && !$('#anotTruco').classList.contains('hidden')) toast(`🃏 Ahora reparte ${AN.names[AN.dealer]}`);
   }, Math.max(0, AN.pend.hasta - Date.now()));
 }
 function renderSerie() {
@@ -2279,6 +2284,7 @@ $('#anotBody').addEventListener('click', e => {
 programarMano();
 </script>
 <script src="jardin.js"></script>
-<script src="extras.js?v=12"></script>
+<script src="extras.js?v=13"></script>
+<script src="chinchon.js?v=13"></script>
 </body>
 </html>

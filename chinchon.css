@@ -1,0 +1,24 @@
+/* anotador de chinchón */
+#anotJuego,#anotTruco,#anotChinchon{flex:none}
+.ch-n button{font-size:.8rem}
+.ch-jugadores{display:flex;gap:6px}
+.ch-col{flex:1;min-width:0;background:var(--panel2);border:2px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center}
+.ch-col.reparte{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.ch-col.fuera{opacity:.5}
+.ch-nombre{width:100%;letter-spacing:-.3px;background:transparent;border:0;border-bottom:1px dashed var(--line);color:var(--txt);font:inherit;font-weight:700;font-size:.72rem;text-align:center;outline:none;padding:2px 0}
+.ch-nombre:focus{border-color:var(--acc)}
+.ch-total{font-size:2rem;font-weight:800}
+.ch-rep{background:transparent;font-size:.68rem;font-weight:800;padding:2px 0;width:100%;white-space:nowrap}
+.ch-mano{margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px}
+.ch-mano h3{margin:0 0 8px;font-size:1rem}
+.ch-fila{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.ch-fila span{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-menos{padding:10px 12px;border-radius:10px;font-weight:800;background:var(--panel2);border:2px solid var(--line)}
+.ch-menos.on{background:var(--yes);border-color:var(--yes);color:#06210f}
+.ch-fila input{width:80px;flex:none;background:var(--panel2);border:2px solid var(--line);border-radius:10px;padding:9px;color:var(--txt);font:inherit;font-size:1.1rem;text-align:center;outline:none}
+.ch-fila input:focus{border-color:var(--acc)}
+.ch-fin{margin-top:12px;text-align:center;font-weight:800;font-size:1.3rem;background:var(--panel);border:2px solid var(--acc);border-radius:16px;padding:16px}
+.ch-tabla{width:100%;margin-top:12px;border-collapse:collapse;table-layout:fixed;text-align:center;background:var(--panel);border-radius:12px;overflow:hidden;font-size:.74rem}
+.ch-tabla th,.ch-tabla td{padding:6px 2px;border-bottom:1px solid var(--line);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-tabla th:first-child{width:34px}
+#anotChinchon .btn:disabled{opacity:.45}
