@@ -172,3 +172,4 @@ assert.strictEqual(T.florPts([C(7, 'oro'), C(6, 'oro'), C(4, 'oro')]), 33);
 assert.strictEqual(T.florPts([C(12, 'copa'), C(11, 'copa'), C(10, 'copa')]), 20);
 assert.strictEqual(T.florPts([C(5, 'basto'), C(12, 'basto'), C(1, 'basto')]), 26);
 console.log('flor OK');
+require('./test-chinchon.js');

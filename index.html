@@ -244,6 +244,7 @@ input.inp:focus{border-color:var(--acc)}
 <link rel="stylesheet" href="verde.css?v=14">
 <link rel="stylesheet" href="extras.css?v=15">
 <link rel="stylesheet" href="chinchon.css?v=15">
+<link rel="stylesheet" href="chinchon-online.css?v=1">
 </head>
 <body>
 <div id="app" data-theme="jardin">
@@ -259,6 +260,7 @@ input.inp:focus{border-color:var(--acc)}
   <div class="links links-top">
     <button id="btnAnot">🔥 Anotador</button>
     <button id="btnHist">📊 Historial</button>
+    <button id="btnChinchon">🃏 Chinchón</button>
   </div>
   <div class="seg" id="segWho"><button data-v="Thiago">Thiago</button><button data-v="Valentina">Valentina</button></div>
   <div class="card-box">
@@ -287,6 +289,9 @@ input.inp:focus{border-color:var(--acc)}
 
 <!-- JUEGO -->
 <div id="game" class="hidden"></div>
+
+<!-- CHINCHÓN ONLINE -->
+<div id="chScreen" class="hidden"></div>
 
 <!-- ANOTADOR MANUAL -->
 <div id="anotScreen" class="screen hidden">
@@ -399,6 +404,8 @@ const Cards = (() => {
     5: [[33, 46, 28], [67, 46, 28], [50, 75, 28], [33, 104, 28], [67, 104, 28]],
     6: [[33, 42, 28], [67, 42, 28], [33, 75, 28], [67, 75, 28], [33, 108, 28], [67, 108, 28]],
     7: [[33, 40, 27], [67, 40, 27], [50, 57, 27], [33, 78, 27], [67, 78, 27], [33, 114, 27], [67, 114, 27]],
+    8: [[25, 38, 22], [50, 38, 22], [75, 38, 22], [37, 75, 22], [63, 75, 22], [25, 112, 22], [50, 112, 22], [75, 112, 22]],
+    9: [[25, 38, 22], [50, 38, 22], [75, 38, 22], [25, 75, 22], [50, 75, 22], [75, 75, 22], [25, 112, 22], [50, 112, 22], [75, 112, 22]],
   };
 
   // ---- Figuras ----
@@ -492,7 +499,7 @@ const Cards = (() => {
   function card(n, s) {
     const c = SUIT[s], fc = FRAME[s];
     let body = '';
-    if (n <= 7) {
+    if (n <= 9) {
       const k = TALL[s];
       body = LAYOUT[n].map(([x, y, z]) => at(s, x, y, n === 1 ? z * (s === 'oro' || s === 'copa' ? 1 : 1.12) : z * (n >= 6 ? Math.min(k, 1.02) : k))).join('');
     } else {
@@ -511,6 +518,28 @@ const Cards = (() => {
     </symbol>`;
   }
 
+  function joker() {
+    const bells = [[22, 30, '#4aa3ff'], [50, 20, '#e5484d'], [78, 30, '#f0b72a']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="5" fill="#ffd24a" stroke="#6e4600" stroke-width="1.6"/>`).join('');
+    return `<symbol id="k-0-comodin" viewBox="0 0 100 150">
+      <rect x="1" y="1" width="98" height="148" rx="9" fill="url(#gPaper)" stroke="#cfc4a8" stroke-width="2"/>
+      <rect x="6" y="6" width="88" height="138" rx="6" fill="none" stroke="#6b2a5a" stroke-width="1.7"/>
+      <path d="M22 62 Q18 40 22 30 Q34 44 42 58 Z" fill="#4aa3ff" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M40 58 Q40 38 50 20 Q60 38 60 58 Z" fill="#e5484d" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M58 58 Q66 44 78 30 Q82 40 78 62 Z" fill="#f0b72a" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>
+      <rect x="20" y="58" width="60" height="9" rx="3" fill="#6b2a5a" stroke="${INK}" stroke-width="1.6"/>
+      ${bells}
+      <circle cx="50" cy="82" r="17" fill="${SKIN}" stroke="${INK}" stroke-width="1.6"/>
+      <circle cx="43" cy="79" r="2" fill="${INK}"/><circle cx="57" cy="79" r="2" fill="${INK}"/>
+      <path d="M42 89 Q50 97 58 89" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="37" cy="86" r="3" fill="#e8806b" opacity=".6"/><circle cx="63" cy="86" r="3" fill="#e8806b" opacity=".6"/>
+      <path d="M26 106 L36 98 L44 106 L50 98 L56 106 L64 98 L74 106 L66 118 L34 118 Z" fill="#e5484d" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>
+      <path d="M34 118 L40 108 L46 118 L52 108 L58 118 L64 108 L66 118" fill="#4aa3ff" stroke="${INK}" stroke-width="1.2"/>
+      <text x="50" y="136" text-anchor="middle" font-family="Georgia,serif" font-size="8.5" font-weight="700" fill="#6b2a5a" letter-spacing="1">COMODÍN</text>
+      <text x="12" y="25" font-family="Georgia,serif" font-size="17" font-weight="700" fill="#6b2a5a">★</text>
+      <g transform="rotate(180 50 75)"><text x="12" y="25" font-family="Georgia,serif" font-size="17" font-weight="700" fill="#6b2a5a">★</text></g>
+    </symbol>`;
+  }
+
   function back() {
     return `<symbol id="k-back" viewBox="0 0 100 150">
       <rect x="1" y="1" width="98" height="148" rx="9" fill="#f4efe2" stroke="#cfc4a8" stroke-width="2"/>
@@ -524,8 +553,8 @@ const Cards = (() => {
   function sheet() {
     let out = DEFS + back();
     for (const s of ['oro', 'copa', 'espada', 'basto'])
-      for (const n of [1, 2, 3, 4, 5, 6, 7, 10, 11, 12]) out += card(n, s);
-    return out;
+      for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) out += card(n, s);
+    return out + joker();
   }
   const svg = c => `<svg viewBox="0 0 100 150" xmlns="http://www.w3.org/2000/svg"><use href="#k-${c.n}-${c.s}" width="100" height="150"/></svg>`;
   const backSvg = () => `<svg viewBox="0 0 100 150" xmlns="http://www.w3.org/2000/svg"><use href="#k-back" width="100" height="150"/></svg>`;
@@ -1931,7 +1960,7 @@ if (params.get('sala')) $('#joinCode').value = params.get('sala').toUpperCase().
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !USE_BC) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 function show(id) {
-  ['#home', '#game', '#anotScreen', '#regScreen', '#histScreen'].forEach(s => $(s).classList.toggle('hidden', s !== id));
+  ['#home', '#game', '#anotScreen', '#regScreen', '#histScreen', '#chScreen'].forEach(s => $(s).classList.toggle('hidden', s !== id));
 }
 function enterGame() { show('#game'); V = null; seenPlayed = new Set(); lastEv = null; lastHandNo = null; render(); }
 function leaveGame() {
@@ -2396,5 +2425,7 @@ programarMano();
 <script src="jardin.js"></script>
 <script src="extras.js?v=15"></script>
 <script src="chinchon.js?v=15"></script>
+<script src="chinchon-engine.js?v=1"></script>
+<script src="chinchon-online.js?v=1"></script>
 </body>
 </html>
