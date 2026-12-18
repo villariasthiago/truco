@@ -158,6 +158,12 @@ input.inp:focus{border-color:var(--acc)}
 .anot .pm button{flex:1;padding:12px 0;border-radius:12px;font-size:1.2rem;font-weight:800;background:var(--acc);color:#fff}
 .anot .pm button.m{background:#384054}
 .anot-ops{flex:none}
+.manos h3{margin:14px 0 6px;font-size:1rem}
+.man-tabla{width:100%;border-collapse:collapse;text-align:center;background:var(--panel);border-radius:12px;overflow:hidden;font-size:.9rem}
+.man-tabla th,.man-tabla td{padding:6px 4px;border-bottom:1px solid var(--line)}
+.man-tabla th:first-child{width:52px}
+.man-tabla td small{display:block;font-size:.66rem;color:var(--mut)}
+.man-tabla td.gm{font-weight:800;color:var(--acc)}
 .anot-ops .seg{margin-bottom:10px}
 .anot-ops .seg button{padding:8px 4px}
 .serie{flex:none;margin-bottom:10px}
@@ -236,8 +242,8 @@ input.inp:focus{border-color:var(--acc)}
 </style>
 <link rel="stylesheet" href="jardin.css?v=14">
 <link rel="stylesheet" href="verde.css?v=14">
-<link rel="stylesheet" href="extras.css?v=14">
-<link rel="stylesheet" href="chinchon.css?v=14">
+<link rel="stylesheet" href="extras.css?v=15">
+<link rel="stylesheet" href="chinchon.css?v=15">
 </head>
 <body>
 <div id="app" data-theme="jardin">
@@ -296,6 +302,7 @@ input.inp:focus{border-color:var(--acc)}
   </div>
   <div id="anotSerie" class="serie hidden"></div>
   <div class="anot" id="anotBody"></div>
+  <div id="anotManos" class="manos"></div>
   <div class="row" style="margin-top:14px;flex:none"><button class="btn sec" id="anotReset">Nuevo partido</button><button class="btn sec" id="anotNames"></button></div>
   </div>
   <div id="anotChinchon" class="hidden"></div>
@@ -2212,6 +2219,7 @@ let manoTimer = null;
 const ganadorAn = () => AN.pts.findIndex(p => p >= AN.target);
 function darReparto(d) { AN.dealer = AN.first = d; AN.pend = null; }
 if (AN.dealer !== 0 && AN.dealer !== 1) darReparto(sorteo());
+if (!Array.isArray(AN.manos)) AN.manos = []; // AN.manos = puntos sumados en cada mano: [[del 0, del 1], ...]
 // puntos de la serie, contando el partido en curso si ya terminó
 function serieMarcador() {
   const m = [0, 0];
@@ -2245,6 +2253,21 @@ function renderSerie() {
   if (!n && campeon < 0 && (g >= 0 || (!AN.pts[0] && !AN.pts[1]))) pie += '<button class="btn sec" data-s="armar">Armar con partidos ya anotados</button>';
   box.innerHTML = `<div class="s-chips">${chips}</div>${pie}`;
 }
+// Historial de manos: cuántos puntos sumó cada uno en cada mano (y cómo iba el marcador)
+function tablaManos(manos, nombres, objetivo) {
+  const acum = [0, 0];
+  const filas = manos.map((m, k) => {
+    acum[0] += m[0]; acum[1] += m[1];
+    const cel = i => `<td class="${m[i] > 0 && m[i] >= m[1 - i] ? 'gm' : ''}">${m[i] > 0 ? '+' + m[i] : m[i] < 0 ? m[i] : '·'}<small>${acum[i]}</small></td>`;
+    return `<tr><td>${k + 1}</td>${cel(0)}${cel(1)}</tr>`;
+  }).reverse().join('');
+  return `<table class="man-tabla"><thead><tr><th>Mano</th><th>${esc(nombres[0])}</th><th>${esc(nombres[1])}</th></tr></thead><tbody>${filas}</tbody></table>`;
+}
+function renderManos() {
+  const box = $('#anotManos');
+  if (!AN.manos.length) { box.innerHTML = ''; return; }
+  box.innerHTML = `<h3>Manos (${AN.manos.length})</h3>${tablaManos(AN.manos, AN.names, AN.target)}`;
+}
 function renderAnot() {
   $('#anotTarget').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.v === AN.target));
   $('#anotModo').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.m === 'serie') === !!AN.serie));
@@ -2259,10 +2282,11 @@ function renderAnot() {
     ${AN.dealer === i && AN.pend ? `<div class="rep-barra"><i style="animation-duration:${MANO_MS}ms;animation-delay:-${MANO_MS - resta}ms"></i></div>` : ''}</div>`).join('');
   if (escribiendo) { const c = $('#anotBody .nm-edit'); c.focus(); c.setSelectionRange(c.value.length, c.value.length); }
   $('#anotNames').textContent = `Nombres: ${AN.names[0]} / ${AN.names[1]}`;
+  renderManos();
   $('#anotReset').textContent = AN.serie ? 'Nueva serie' : 'Nuevo partido';
   LS.set('truco_anot', AN);
 }
-function partidoNuevo(dealer) { AN.pts = [0, 0]; AN.gid = null; darReparto(dealer); clearTimeout(manoTimer); }
+function partidoNuevo(dealer) { AN.pts = [0, 0]; AN.gid = null; AN.manos = []; darReparto(dealer); clearTimeout(manoTimer); }
 const serieNueva = () => ({ id: 's-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), res: [] });
 function avisarReparto() { toast(`🃏 Sorteo: reparte ${AN.names[AN.dealer]}`); }
 function reiniciarAnot(texto) {
@@ -2351,6 +2375,16 @@ $('#anotBody').addEventListener('click', e => {
   // La mano terminó si, respecto de como estaba antes de empezar a anotar, alguien sumó
   const base = AN.pend ? AN.pend.base : antes;
   const sumo = AN.pts.some((p, k) => p > base[k]);
+  // historial de manos: una mano = todo lo que se toca hasta que pasan MANO_MS sin tocar nada
+  if (sumo) {
+    const delta = AN.pts.map((p, k) => p - base[k]);
+    if (AN.pend && AN.manos.length) AN.manos[AN.manos.length - 1] = delta; else AN.manos.push(delta);
+  } else if (AN.pend && AN.manos.length) {
+    AN.manos.pop(); // se deshizo todo lo de esa mano
+  } else if (AN.manos.length) { // corrección con el "−" sobre la última mano ya cerrada
+    const u = AN.manos.length - 1, d = AN.manos[u].map((x, k) => x + AN.pts[k] - antes[k]);
+    if (d.every(x => x === 0)) AN.manos.pop(); else AN.manos[u] = d;
+  }
   AN.pend = sumo && ganadorAn() < 0 ? { base, hasta: Date.now() + MANO_MS } : null;
   programarMano();
   renderAnot();
@@ -2360,7 +2394,7 @@ $('#anotBody').addEventListener('click', e => {
 programarMano();
 </script>
 <script src="jardin.js"></script>
-<script src="extras.js?v=14"></script>
-<script src="chinchon.js?v=14"></script>
+<script src="extras.js?v=15"></script>
+<script src="chinchon.js?v=15"></script>
 </body>
 </html>

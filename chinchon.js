@@ -1,4 +1,4 @@
-// Anotador de chinchón: 2 a 4 jugadores. Queda solo en este dispositivo, NO va al historial.
+// Anotador de chinchón: 2 a 4 jugadores. Las partidas terminadas van al historial/ranking (Supabase).
 (function (root) {
   const LIMITE = 100; // queda afuera el que PASA los 100
 
@@ -30,55 +30,169 @@
     return d;
   }
 
-  if (typeof module !== 'undefined') { module.exports = { estado, quienReparte, LIMITE }; return; }
+  // intercambia dos asientos (mesa circular): nombres, puntos de cada mano y quién reparte primero
+  function intercambiar(names, manos, primero, i, j) {
+    const sw = a => { const b = a.slice(); b[i] = a[j]; b[j] = a[i]; return b; };
+    return { names: sw(names), manos: manos.map(sw), primero: primero === i ? j : primero === j ? i : primero };
+  }
 
-  const POR_DEFECTO = ['Thiago', 'Valentina', 'Jugador 3', 'Jugador 4'];
-  let CH = LS.get('chinchon_anot', null) || { n: 2, names: POR_DEFECTO.slice(), manos: [], primero: 0 };
-  let carga = {}; // lo que se está escribiendo de la mano actual
+  if (typeof module !== 'undefined') { module.exports = { estado, quienReparte, intercambiar, LIMITE }; return; }
+
+  const POOL0 = ['Thiago', 'Valentina', 'Nicolas', 'Paula', 'Mamá', 'Tía Cari', 'Tía Lore'];
+  let pool = LS.get('chinchon_pool', null) || POOL0.slice();
+  let CH = LS.get('chinchon_anot', null) || { names: ['Thiago', 'Valentina'], manos: [], primero: 0 };
+  if (CH.n && CH.names.length > CH.n) CH.names = CH.names.slice(0, CH.n); // estado viejo (4 casilleros fijos)
+  delete CH.n;
+  CH.names = CH.names.filter(x => x && !/^Jugador \d$/.test(x));
+  let carga = {};            // lo que se está escribiendo de la mano actual
+  let vista = 'partida';     // partida | ranking | hh
+  let filas = [], estadoNube = { ok: true, error: '' }, verQuitadas = false;
   const box = $('#anotChinchon');
-  const nombre = i => CH.names[i].trim() || POR_DEFECTO[i];
-  const guardar = () => LS.set('chinchon_anot', CH);
+  const nombre = i => CH.names[i];
+  const guardar = () => { LS.set('chinchon_anot', CH); LS.set('chinchon_pool', pool); };
+  const fecha = iso => { try { return new Date(iso).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
 
-  function render() {
-    const e = estado(CH.manos, CH.n), rep = quienReparte(CH.manos, CH.n, CH.primero);
-    const ids = [...Array(CH.n).keys()];
-    box.innerHTML = `
-      <div class="seg ch-n">${[2, 3, 4].map(k => `<button data-n="${k}" class="${k === CH.n ? 'on' : ''}">${k} jug.</button>`).join('')}</div>
-      <p class="s-ayuda">✏️ Tocá un nombre para cambiarlo.</p>
+  // sube la partida a la nube cuando termina (y la mantiene al día si se corrige después)
+  function sincronizar() {
+    const e = estado(CH.manos, CH.names.length);
+    if (!CH.gid && !e.terminado) return;
+    if (!CH.gid) CH.gid = 'c-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    if (typeof Nube === 'undefined') return;
+    Nube.guardarChinchon({ id: CH.gid, jugadores: CH.names.slice(), puntos: e.tot, ganador: e.ganador >= 0 ? CH.names[e.ganador] : null, manos: CH.manos });
+  }
+
+  function tablaManos(names, manos) {
+    return `<table class="ch-tabla"><thead><tr><th>#</th>${names.map(n => `<th>${esc(n)}</th>`).join('')}</tr></thead>
+      <tbody>${manos.map((m, k) => `<tr><td>${k + 1}</td>${m.map(p => `<td>${p === null ? '—' : p}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  }
+
+  // ---------------- Partida ----------------
+  function vistaPartida() {
+    const n = CH.names.length, e = estado(CH.manos, n), rep = quienReparte(CH.manos, n, CH.primero);
+    const ids = [...Array(n).keys()];
+    let html = '';
+    if (!CH.manos.length) {
+      const lista = pool.concat(CH.names.filter(x => pool.indexOf(x) < 0));
+      html += `<p class="s-ayuda">Tocá a los que juegan, en el orden en que se sientan (2 a 4).</p>
+        <div class="ch-chips">${lista.map((nm, k) => { const q = CH.names.indexOf(nm); return `<button class="ch-chip ${q >= 0 ? 'on' : ''}" data-chip="${k}">${q >= 0 ? `<b>${q + 1}</b>` : ''}${esc(nm)}</button>`; }).join('')}<button class="ch-chip otro" data-otro>➕ Otro</button></div>`;
+    }
+    if (n < 2) return html + '<p class="s-ayuda">Elegí al menos 2 jugadores para empezar.</p>';
+    html += `<p class="s-ayuda">↔ Con las flechas movés a cada uno para que el orden coincida con la mesa (reparte el que sigue).</p>
       <div class="ch-jugadores">${ids.map(i => `
         <div class="ch-col ${e.fuera[i] ? 'fuera' : ''} ${!e.terminado && i === rep ? 'reparte' : ''}">
-          <input class="ch-nombre" data-nom="${i}" maxlength="12" value="${esc(CH.names[i])}" aria-label="Nombre del jugador ${i + 1}">
+          <div class="ch-mov"><button data-mov="${i}" data-dir="-1" aria-label="Mover a la izquierda">◀</button><button data-mov="${i}" data-dir="1" aria-label="Mover a la derecha">▶</button></div>
+          <div class="ch-nombre">${esc(nombre(i))}</div>
           <div class="ch-total">${e.tot[i]}</div>
           <button class="ch-rep" data-rep="${i}">${e.fuera[i] ? '❌ Afuera' : !e.terminado && i === rep ? '🃏 Reparte' : '&nbsp;'}</button>
         </div>`).join('')}</div>
-      ${e.terminado ? `<div class="ch-fin">${e.ganador >= 0 ? `🏆 Ganó <span data-gan="${e.ganador}">${esc(nombre(e.ganador))}</span>` : 'Empate: se pasaron con los mismos puntos'}</div>` : `
+      ${e.terminado ? `<div class="ch-fin">${e.ganador >= 0 ? `🏆 Ganó ${esc(nombre(e.ganador))}` : 'Empate: se pasaron con los mismos puntos'}</div>` : `
       <div class="ch-mano"><h3>Mano ${CH.manos.length + 1}</h3>
         ${ids.filter(i => !e.fuera[i]).map(i => `<div class="ch-fila">
-          <span data-quien="${i}">${esc(nombre(i))}</span>
+          <span>${esc(nombre(i))}</span>
           <button data-menos="${i}" class="ch-menos ${carga[i] === -10 ? 'on' : ''}">−10</button>
           <input type="number" inputmode="numeric" min="0" step="1" placeholder="0" data-pts="${i}" value="${carga[i] > 0 ? carga[i] : ''}" aria-label="Puntos de ${esc(nombre(i))}">
         </div>`).join('')}
         <button class="btn" data-anotar>Anotar mano</button></div>`}
-      ${CH.manos.length ? `<table class="ch-tabla"><thead><tr><th>#</th>${ids.map(i => `<th data-th="${i}">${esc(nombre(i))}</th>`).join('')}</tr></thead>
-        <tbody>${CH.manos.map((m, k) => `<tr><td>${k + 1}</td>${m.map(p => `<td>${p === null ? '—' : p}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}
+      ${CH.manos.length ? tablaManos(CH.names, CH.manos) : ''}
       <div class="row" style="margin-top:12px"><button class="btn sec" data-deshacer ${CH.manos.length ? '' : 'disabled'}>Deshacer mano</button><button class="btn sec" data-nueva>Nueva partida</button></div>`;
+    return html;
+  }
+
+  // ---------------- Ranking y mano a mano ----------------
+  const terminadas = () => filas.filter(f => !f.oculto && f.ganador);
+  function filaPartida(f) {
+    const p = f.puntos || [];
+    return `<div class="h-fila ${f.oculto ? 'quitada' : ''}">
+      <div class="h-fecha">🃏 ${fecha(f.creado)} · ${f.jugadores.length} jugadores</div>
+      <div class="h-res ch-res">${f.jugadores.map((n, i) => `<span class="${n === f.ganador ? 'gan' : ''}">${esc(n)} ${p[i] === undefined ? '' : p[i]}</span>`).join('')}</div>
+      <div class="h-pie">${f.ganador ? '🏆 ' + esc(f.ganador) : '<em>sin ganador</em>'}
+        <button class="h-btn" data-q="${esc(f.id)}" data-o="${f.oculto ? 0 : 1}">${f.oculto ? '↩ Restaurar' : '🗑 Quitar'}</button></div>
+      ${f.manos && f.manos.length ? `<details class="h-manos"><summary>Ver manos (${f.manos.length})</summary>${tablaManos(f.jugadores, f.manos)}</details>` : ''}
+    </div>`;
+  }
+  function avisos() {
+    const pend = Nube.pendientesChinchon();
+    return `${estadoNube.ok ? '' : `<div class="h-aviso">No se pudo leer la nube (${esc(estadoNube.error)}). Se muestra lo último guardado en este celu.</div>`}
+      ${pend ? `<div class="h-aviso">⏳ ${pend} partida${pend === 1 ? '' : 's'} esperando para subirse a la nube.</div>` : ''}`;
+  }
+  function quitadasBtn(lista) {
+    const q = filas.filter(f => f.oculto).length;
+    return `<button class="btn sec h-quitadas" data-vq>${verQuitadas ? '← Volver' : `Ver quitadas (${q})`}</button>`;
+  }
+  function vistaRanking() {
+    const cuenta = {};
+    pool.concat(CH.names).forEach(n => { cuenta[n] = cuenta[n] || { g: 0, j: 0 }; });
+    terminadas().forEach(f => f.jugadores.forEach(n => {
+      cuenta[n] = cuenta[n] || { g: 0, j: 0 };
+      cuenta[n].j++; if (n === f.ganador) cuenta[n].g++;
+    }));
+    const orden = Object.keys(cuenta).sort((a, b) => cuenta[b].g - cuenta[a].g || cuenta[a].j - cuenta[b].j || (pool.indexOf(a) + 1 || 99) - (pool.indexOf(b) + 1 || 99));
+    const medalla = ['🥇', '🥈', '🥉'];
+    const lista = filas.filter(f => (verQuitadas ? f.oculto : !f.oculto)).slice(0, verQuitadas ? 50 : 15);
+    return `${avisos()}<h3 class="ch-tit">🏆 Ranking de partidas ganadas</h3>
+      <div class="ch-rank">${orden.map((n, k) => `<div class="ch-rk ${k < 3 && cuenta[n].g ? 'top' : ''}"><span class="pos">${cuenta[n].g && k < 3 ? medalla[k] : k + 1}</span><b>${esc(n)}</b><span class="g">${cuenta[n].g} <small>ganadas</small></span><span class="j">${cuenta[n].j} jugadas</span></div>`).join('')}</div>
+      <h3 class="ch-tit">${verQuitadas ? 'Quitadas' : 'Últimas partidas'}</h3>
+      <div class="h-lista">${lista.map(filaPartida).join('') || '<p class="h-vacio">Todavía no hay partidas guardadas.</p>'}</div>${quitadasBtn()}`;
+  }
+  function vistaHH() {
+    const tv = f => f.jugadores.length === 2 && f.jugadores.indexOf('Thiago') >= 0 && f.jugadores.indexOf('Valentina') >= 0;
+    const win = { Thiago: 0, Valentina: 0 };
+    terminadas().filter(tv).forEach(f => { win[f.ganador]++; });
+    const lider = win.Thiago === win.Valentina ? '' : win.Thiago > win.Valentina ? 'Thiago' : 'Valentina';
+    const lista = filas.filter(f => tv(f) && f.ganador !== null && (verQuitadas ? f.oculto : !f.oculto));
+    const n = win.Thiago + win.Valentina;
+    return `${avisos()}<div class="h-card total"><div class="h-tit">🆚 Chinchón: Thiago vs Valentina</div>
+      <div class="h-score"><span class="${lider === 'Thiago' ? 'lid' : ''}"><small>Thiago</small>${win.Thiago}</span><i>–</i><span class="${lider === 'Valentina' ? 'lid' : ''}"><small>Valentina</small>${win.Valentina}</span></div>
+      <div class="h-n">${n} partida${n === 1 ? '' : 's'} de a dos</div></div>
+      <div class="h-lista" style="margin-top:12px">${lista.map(filaPartida).join('') || `<p class="h-vacio">${verQuitadas ? 'No hay quitadas.' : 'Todavía no hay partidas entre ustedes dos.'}</p>`}</div>${quitadasBtn()}`;
+  }
+
+  async function cargar() {
+    const r = await Nube.listarChinchon();
+    filas = r.filas || [];
+    estadoNube = { ok: r.ok, error: r.error || '' };
+    if (vista !== 'partida') render();
+  }
+
+  function render() {
+    const tabs = [['partida', '🃏 Partida'], ['ranking', '🏆 Ranking'], ['hh', '🆚 Los dos']];
+    box.innerHTML = `<div class="seg ch-tabs">${tabs.map(([k, t]) => `<button data-v="${k}" class="${vista === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      ${vista === 'partida' ? vistaPartida() : vista === 'ranking' ? vistaRanking() : vistaHH()}`;
     guardar();
   }
 
-  function reiniciar() { CH.manos = []; carga = {}; CH.primero = 0; }
+  function reiniciar() { CH.manos = []; carga = {}; CH.primero = 0; CH.gid = null; }
 
   function anotar() {
-    const e = estado(CH.manos, CH.n);
+    const n = CH.names.length, e = estado(CH.manos, n);
     if (e.terminado) return;
     if (!Object.values(carga).some(v => v)) return toast('Cargá los puntos de la mano');
     if (Object.values(carga).some(v => v !== -10 && (v < 0 || !Number.isInteger(v)))) return toast('Puntos inválidos');
-    CH.manos.push([...Array(CH.n).keys()].map(i => (e.fuera[i] ? null : carga[i] || 0)));
+    CH.manos.push([...Array(n).keys()].map(i => (e.fuera[i] ? null : carga[i] || 0)));
     carga = {};
-    const d = estado(CH.manos, CH.n);
+    const d = estado(CH.manos, n);
     render();
+    sincronizar();
     const salio = d.fuera.findIndex((f, i) => f && !e.fuera[i]);
     if (d.ganador >= 0) toast(`🏆 Ganó ${nombre(d.ganador)}`);
     else if (salio >= 0) toast(`❌ ${nombre(salio)} pasó los ${LIMITE}`);
+  }
+
+  // mueve un jugador de lugar sin cambiar quién reparte ahora
+  function mover(i, dir) {
+    const n = CH.names.length, j = (i + dir + n) % n;
+    if (i === j) return;
+    const hay = CH.manos.length && !estado(CH.manos, n).terminado;
+    const r = hay ? quienReparte(CH.manos, n, CH.primero) : -1;
+    const x = intercambiar(CH.names, CH.manos, CH.primero, i, j);
+    const rNuevo = r === i ? j : r === j ? i : r;
+    CH.names = x.names; CH.manos = x.manos; CH.primero = x.primero;
+    const c = carga; carga = Object.assign({}, c); carga[i] = c[j]; carga[j] = c[i];
+    if (hay && quienReparte(CH.manos, n, CH.primero) !== rNuevo) {
+      const ok = [...Array(n).keys()].find(k => quienReparte(CH.manos, n, k) === rNuevo);
+      if (ok !== undefined) CH.primero = ok;
+    }
+    sincronizar();
   }
 
   box.addEventListener('input', ev => {
@@ -87,20 +201,41 @@
       const i = +t.dataset.pts;
       carga[i] = t.value === '' ? 0 : Number(t.value);
       box.querySelector(`[data-menos="${i}"]`).classList.remove('on');
-    } else if (t.dataset.nom !== undefined) {
-      const i = +t.dataset.nom;
-      CH.names[i] = t.value; guardar();
-      box.querySelectorAll(`[data-quien="${i}"],[data-th="${i}"],[data-gan="${i}"]`).forEach(x => { x.textContent = nombre(i); });
     }
   });
 
-  box.addEventListener('click', ev => {
+  box.addEventListener('click', async ev => {
     const b = ev.target.closest('button'); if (!b) return;
     const d = b.dataset;
-    if (d.n) {
-      if (+d.n === CH.n) return;
-      if (CH.manos.length && !confirm('Cambiar la cantidad de jugadores empieza una partida nueva. ¿Seguimos?')) return;
-      CH.n = +d.n; reiniciar();
+    if (d.v) {
+      vista = d.v; verQuitadas = false;
+      render();
+      if (vista !== 'partida') cargar();
+      return;
+    }
+    if (d.vq !== undefined) { verQuitadas = !verQuitadas; return render(); }
+    if (d.q !== undefined) {
+      const quitar = d.o === '1';
+      if (quitar && !confirm('¿Quitar esta partida del ranking?\nNo se borra: queda guardada y la podés restaurar.')) return;
+      b.disabled = true;
+      if (!(await Nube.ocultarChinchon(d.q, quitar))) { toast('No se pudo actualizar, probá de nuevo'); b.disabled = false; return; }
+      const f = filas.find(x => x.id === d.q); if (f) f.oculto = quitar;
+      return render();
+    }
+    if (d.chip !== undefined) {
+      const lista = pool.concat(CH.names.filter(x => pool.indexOf(x) < 0));
+      const nm = lista[+d.chip], q = CH.names.indexOf(nm);
+      if (q >= 0) CH.names.splice(q, 1);
+      else if (CH.names.length >= 4) return toast('Son 4 como máximo');
+      else CH.names.push(nm);
+      CH.primero = 0; carga = {};
+    } else if (d.otro !== undefined) {
+      const nm = (prompt('Nombre del jugador:') || '').trim().slice(0, 12);
+      if (!nm) return;
+      if (pool.indexOf(nm) < 0) pool.push(nm);
+      if (CH.names.indexOf(nm) < 0 && CH.names.length < 4) CH.names.push(nm);
+    } else if (d.mov !== undefined) {
+      mover(+d.mov, +d.dir);
     } else if (d.menos !== undefined) {
       carga[d.menos] = carga[d.menos] === -10 ? 0 : -10;
     } else if (d.rep !== undefined) {
@@ -109,7 +244,7 @@
     } else if (d.anotar !== undefined) {
       return anotar();
     } else if (d.deshacer !== undefined) {
-      CH.manos.pop(); carga = {};
+      CH.manos.pop(); carga = {}; sincronizar();
     } else if (d.nueva !== undefined) {
       if (CH.manos.length && !confirm('¿Empezar una partida nueva?')) return;
       reiniciar();

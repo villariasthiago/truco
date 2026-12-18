@@ -5,8 +5,7 @@
 .ch-col{flex:1;min-width:0;background:var(--panel2);border:2px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center}
 .ch-col.reparte{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
 .ch-col.fuera{opacity:.5}
-.ch-nombre{width:100%;letter-spacing:-.3px;background:transparent;border:0;border-bottom:1px dashed var(--line);color:var(--txt);font:inherit;font-weight:700;font-size:.72rem;text-align:center;outline:none;padding:2px 0}
-.ch-nombre:focus{border-color:var(--acc)}
+.ch-nombre{width:100%;letter-spacing:-.3px;color:var(--txt);font-weight:700;font-size:.74rem;text-align:center;padding:2px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ch-total{font-size:2rem;font-weight:800}
 .ch-rep{background:transparent;font-size:.68rem;font-weight:800;padding:2px 0;width:100%;white-space:nowrap}
 .ch-mano{margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px}
@@ -22,3 +21,30 @@
 .ch-tabla th,.ch-tabla td{padding:6px 2px;border-bottom:1px solid var(--line);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ch-tabla th:first-child{width:34px}
 #anotChinchon .btn:disabled{opacity:.45}
+
+.ch-tabs{margin-bottom:10px}
+.ch-tabs button{font-size:.78rem}
+.ch-mov{display:flex;justify-content:space-between;gap:2px;margin-bottom:4px}
+.ch-mov button{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 0;font-size:.8rem;color:var(--txt)}
+.ch-chips{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0 16px}
+.ch-chip{position:relative;min-width:88px;padding:14px 12px;border-radius:14px;background:var(--panel);border:2px solid var(--line);color:var(--txt);font-weight:800;box-shadow:0 6px 14px rgba(0,0,0,.28);animation:chFlota 4s ease-in-out infinite}
+.ch-chip:nth-child(2n){animation-delay:-1.3s}
+.ch-chip:nth-child(3n){animation-delay:-2.4s}
+.ch-chip.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 25%,var(--panel2));box-shadow:0 0 0 2px var(--acc),0 8px 18px rgba(0,0,0,.35)}
+.ch-chip.otro{border-style:dashed;opacity:.8}
+.ch-chip b{position:absolute;top:-10px;left:-10px;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;font-size:.78rem;display:flex;align-items:center;justify-content:center}
+@keyframes chFlota{50%{transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.ch-chip{animation:none}}
+.ch-tit{margin:14px 0 8px;font-size:1rem}
+.ch-rank{display:flex;flex-direction:column;gap:6px}
+.ch-rk{display:flex;align-items:center;gap:10px;background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:8px 12px}
+.ch-rk.top{border-color:var(--acc)}
+.ch-rk .pos{width:28px;text-align:center;font-weight:800}
+.ch-rk b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-rk .g{font-weight:900;font-size:1.2rem;color:var(--acc)}
+.ch-rk .g small{font-size:.65rem;font-weight:600;color:var(--mut)}
+.ch-rk .j{font-size:.72rem;color:var(--mut);min-width:64px;text-align:right}
+.ch-res{flex-wrap:wrap;font-size:.95rem}
+.h-manos{margin-top:8px}
+.h-manos summary{cursor:pointer;font-size:.82rem;color:var(--mut)}
+.h-manos .ch-tabla{margin-top:6px}

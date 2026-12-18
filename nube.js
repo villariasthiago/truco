@@ -107,6 +107,46 @@ const Nube = (() => {
     };
   }
 
-  return { presencia, guardar, listar, ocultar, marcarSerie, limpiarQuitadas, pendientes, vaciarCola, canalSala, hayNube: () => !!sb };
+  // ---------------- Historial de chinchón (tabla aparte) ----------------
+  // c = { id, jugadores: [nombres en orden de mesa], puntos: [totales], ganador: nombre | null, manos: [[...]] }
+  const K_COLA_C = 'chinchon_cola', K_CACHE_C = 'chinchon_cache', TABLA_C = 'chinchon_partidas';
+  let vaciandoC = false;
+  async function vaciarColaC() {
+    if (!sb || vaciandoC) return false;
+    vaciandoC = true;
+    try {
+      let q = leer(K_COLA_C, []);
+      while (q.length) {
+        const p = q[0];
+        const { error } = await sb.from(TABLA_C).upsert(p);
+        if (error) throw error;
+        q = leer(K_COLA_C, []).filter(x => !(x.id === p.id && JSON.stringify(x) === JSON.stringify(p)));
+        escribir(K_COLA_C, q);
+      }
+      return true;
+    } catch (e) { return false; } finally { vaciandoC = false; }
+  }
+  async function guardarChinchon(c) {
+    const q = leer(K_COLA_C, []).filter(x => x.id !== c.id);
+    q.push(c);
+    escribir(K_COLA_C, q);
+    return vaciarColaC();
+  }
+  async function listarChinchon() {
+    if (!sb) return { ok: false, filas: leer(K_CACHE_C, []), error: 'Sin conexión con la base de datos' };
+    await vaciarColaC();
+    const { data, error } = await sb.from(TABLA_C).select('*').order('creado', { ascending: false }).limit(1000);
+    if (error) return { ok: false, filas: leer(K_CACHE_C, []), error: error.message || 'No se pudo leer' };
+    escribir(K_CACHE_C, data);
+    return { ok: true, filas: data };
+  }
+  async function ocultarChinchon(id, oculto) {
+    if (!sb) return false;
+    const { error } = await sb.from(TABLA_C).update({ oculto: !!oculto }).eq('id', id);
+    return !error;
+  }
+  const pendientesChinchon = () => leer(K_COLA_C, []).length;
+
+  return { guardarChinchon, listarChinchon, ocultarChinchon, pendientesChinchon, presencia, guardar, listar, ocultar, marcarSerie, limpiarQuitadas, pendientes, vaciarCola: () => { vaciarColaC(); return vaciarCola(); }, canalSala, hayNube: () => !!sb };
 })();
 window.addEventListener('online', () => Nube.vaciarCola());

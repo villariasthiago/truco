@@ -22,3 +22,15 @@ create policy "partidas_editar"  on public.partidas for update using (true) with
 -- Borrar: solo se pueden borrar de verdad las partidas que ya están "quitadas" (botón "Limpiar quitadas").
 -- Las demás no se pueden borrar desde la web.
 create policy "partidas_borrar_quitadas" on public.partidas for delete using (oculto = true);
+
+-- Historial de manos del anotador de truco y historial/ranking de chinchón (ya aplicado en Supabase)
+alter table public.partidas add column if not exists manos jsonb;
+create table if not exists public.chinchon_partidas (
+  id text primary key, creado timestamptz not null default now(),
+  jugadores jsonb not null, puntos jsonb, ganador text, manos jsonb, oculto boolean not null default false
+);
+alter table public.chinchon_partidas enable row level security;
+create policy "chinchon_leer" on public.chinchon_partidas for select using (true);
+create policy "chinchon_agregar" on public.chinchon_partidas for insert with check (true);
+create policy "chinchon_editar" on public.chinchon_partidas for update using (true) with check (true);
+create policy "chinchon_borrar_quitadas" on public.chinchon_partidas for delete using (oculto = true);

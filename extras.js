@@ -118,7 +118,7 @@
     if (silencioso && !AN.gid) return;
     if (!AN.gid) AN.gid = 'a-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     const pts = {}; pts[AN.names[0]] = AN.pts[0]; pts[AN.names[1]] = AN.pts[1];
-    Nube.guardar({ id: AN.gid, tipo: 'anotador', objetivo: AN.target, thiago: pts.Thiago, valentina: pts.Valentina, ganador: gano < 0 ? null : AN.names[gano], serie: AN.serie ? AN.serie.id : null, juego: AN.serie ? AN.serie.res.length + 1 : null });
+    Nube.guardar({ id: AN.gid, tipo: 'anotador', objetivo: AN.target, thiago: pts.Thiago, valentina: pts.Valentina, ganador: gano < 0 ? null : AN.names[gano], serie: AN.serie ? AN.serie.id : null, juego: AN.serie ? AN.serie.res.length + 1 : null, manos: AN.manos.map(m => [m[AN.names.indexOf('Thiago')], m[AN.names.indexOf('Valentina')]]) });
     LS.set('truco_anot', AN); // que no se pierda el id si se cierra la app
     if (gano >= 0 && !silencioso) toast('📊 Partida guardada en el historial');
   };
@@ -179,6 +179,7 @@
             <span class="${f.ganador === 'Valentina' ? 'gan' : ''}">${f.valentina} Valentina</span>
           </div>
           ${serieDe(f)}
+          ${f.manos && f.manos.length ? `<details class="h-manos"><summary>Ver manos (${f.manos.length})</summary>${tablaManos(f.manos, ['Thiago', 'Valentina'], f.objetivo)}</details>` : ''}
           <div class="h-pie">${f.ganador ? '🏆 ' + f.ganador : '<em>sin terminar</em>'}
             <button class="h-btn" data-q="${esc(f.id)}" data-o="${f.oculto ? 0 : 1}">${f.oculto ? '↩ Restaurar' : '🗑 Quitar'}</button></div>
         </div>`).join('') : `<p class="h-vacio">${verQuitadas ? 'No hay partidas quitadas.' : 'Todavía no hay partidas guardadas. ¡A jugar!'}</p>`}</div>
