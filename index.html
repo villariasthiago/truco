@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="nube.js?v=14"></script>
+<script src="nube.js?v=15"></script>
 <style>
 :root{
   --bg:#0e1116;--panel:#171b23;--panel2:#1f2430;--line:#2a3140;--txt:#e9ecf2;--mut:#8b93a5;
@@ -1658,11 +1658,23 @@ $('#segWho').addEventListener('click', e => {
 syncWho();
 
 // ================== Red ==================
-const Net = { peer: null, conn: null, bc: null, lastSeen: 0 };
+const Net = { peer: null, conn: null, bc: null, sb: null, via: 'peer', fbTimer: null, lastSeen: 0 };
 let vsPC = false, botTimer = null;
 function send(m) {
   if (USE_BC) { Net.bc && Net.bc.postMessage({ to: role === 'host' ? 'guest' : 'host', d: m }); return; }
+  if (Net.via === 'sb' && Net.sb) { Net.sb.enviar({ to: role === 'host' ? 'guest' : 'host', d: m }); return; }
   if (Net.conn && Net.conn.open) try { Net.conn.send(m); } catch {}
+}
+// Plan B: si la conexión directa (PeerJS) no engancha, los mensajes viajan por Supabase Realtime.
+function startSb() {
+  if (Net.sb || USE_BC || vsPC || typeof Nube === 'undefined' || !Nube.hayNube()) return;
+  const yo = role;
+  Net.sb = Nube.canalSala('truco-sala-' + code, p => {
+    if (!p || p.to !== yo || !p.d) return;
+    Net.lastSeen = Date.now(); Net.via = 'sb';
+    if (connState !== 'ok') setConn('ok');
+    if (yo === 'host') onHostMsg(p.d); else onGuestMsg(p.d);
+  }, listo => { if (listo && yo === 'guest' && Net.via === 'sb') send({ t: 'hello', name: myName, g: myG }); });
 }
 function setConn(s) {
   connState = s;
@@ -1679,12 +1691,13 @@ function startHost() {
   }
   const peer = new Peer(PREFIX + code);
   Net.peer = peer;
+  startSb(); // plan B: escucha también por Supabase por si la conexión directa no engancha
   peer.on('open', () => { setConn(Net.conn && Net.conn.open ? 'ok' : 'wait'); if (window.avisarPlanner) avisarPlanner('esperando'); });
   peer.on('connection', c => {
     if (Net.conn && Net.conn !== c) try { Net.conn.close(); } catch {}
     Net.conn = c;
-    c.on('open', () => { Net.lastSeen = Date.now(); setConn('ok'); });
-    c.on('data', d => { Net.lastSeen = Date.now(); if (connState !== 'ok') setConn('ok'); onHostMsg(d); });
+    c.on('open', () => { Net.lastSeen = Date.now(); Net.via = 'peer'; setConn('ok'); });
+    c.on('data', d => { Net.lastSeen = Date.now(); Net.via = 'peer'; if (connState !== 'ok') setConn('ok'); onHostMsg(d); });
     c.on('close', () => { if (Net.conn === c) { Net.conn = null; setConn('off'); } });
   });
   peer.on('disconnected', () => setTimeout(() => { if (!peer.destroyed) try { peer.reconnect(); } catch {} }, 1500));
@@ -1706,6 +1719,9 @@ function startGuest() {
   }
   const peer = new Peer();
   Net.peer = peer;
+  // plan B: si en 6 segundos no engancha la conexión directa, se juega por Supabase
+  clearTimeout(Net.fbTimer);
+  Net.fbTimer = setTimeout(() => { if (role === 'guest' && connState !== 'ok') { Net.via = 'sb'; startSb(); } }, 6000);
   peer.on('open', () => guestConnect());
   peer.on('disconnected', () => setTimeout(() => { if (!peer.destroyed) try { peer.reconnect(); } catch {} }, 1500));
   peer.on('error', e => {
@@ -1720,8 +1736,8 @@ function guestConnect() {
   if (Net.conn && Net.conn.open) return;
   const c = peer.connect(PREFIX + code, { reliable: true });
   Net.conn = c;
-  c.on('open', () => { Net.lastSeen = Date.now(); setConn('ok'); send({ t: 'hello', name: myName, g: myG }); });
-  c.on('data', d => { Net.lastSeen = Date.now(); if (connState !== 'ok') setConn('ok'); onGuestMsg(d); });
+  c.on('open', () => { Net.lastSeen = Date.now(); Net.via = 'peer'; setConn('ok'); send({ t: 'hello', name: myName, g: myG }); });
+  c.on('data', d => { Net.lastSeen = Date.now(); Net.via = 'peer'; if (connState !== 'ok') setConn('ok'); onGuestMsg(d); });
   c.on('close', () => { if (Net.conn === c) { Net.conn = null; setConn('off'); setTimeout(guestConnect, 2000); } });
 }
 
@@ -1734,6 +1750,7 @@ setInterval(() => {
     if (role === 'guest' && !USE_BC) { try { Net.conn && Net.conn.close(); } catch {} Net.conn = null; guestConnect(); }
   }
   if (role === 'guest' && !USE_BC && connState !== 'ok' && (!Net.conn || !Net.conn.open)) guestConnect();
+  if (role === 'guest' && Net.via === 'sb' && connState !== 'ok') send({ t: 'hello', name: myName, g: myG });
 }, 4000);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !role || USE_BC || vsPC) return;
@@ -1877,7 +1894,9 @@ function leaveGame() {
   try { Net.conn && Net.conn.close(); } catch {}
   try { Net.peer && Net.peer.destroy(); } catch {}
   try { Net.bc && Net.bc.close(); } catch {}
-  Net.peer = Net.conn = Net.bc = null;
+  try { Net.sb && Net.sb.cerrar(); } catch {}
+  clearTimeout(Net.fbTimer);
+  Net.peer = Net.conn = Net.bc = Net.sb = null; Net.via = 'peer';
   clearTimeout(dealTimer); dealTimer = null; clearTimeout(botTimer); botTimer = null; vsPC = false;
   try { speechSynthesis.cancel(); } catch {}
   $('#fx').innerHTML = '';

@@ -90,6 +90,23 @@ const Nube = (() => {
     return (data || []).length;
   }
 
-  return { presencia, guardar, listar, ocultar, marcarSerie, limpiarQuitadas, pendientes, vaciarCola, hayNube: () => !!sb };
+  // ---------------- Canal de sala (plan B si falla la conexión directa) ----------------
+  // Manda los mensajes del juego por Supabase Realtime (broadcast), el mismo servicio que ya usa la presencia.
+  function canalSala(nombre, alMensaje, alEstado) {
+    if (!sb) return null;
+    let ch = null, listo = false;
+    try {
+      ch = sb.channel(nombre, { config: { broadcast: { self: false } } });
+      ch.on('broadcast', { event: 'm' }, msg => { try { alMensaje(msg && msg.payload); } catch (e) { /* nada */ } })
+        .subscribe(st => { listo = st === 'SUBSCRIBED'; try { alEstado && alEstado(listo); } catch (e) { /* nada */ } });
+    } catch (e) { return null; }
+    return {
+      listo: () => listo,
+      enviar: p => { if (!listo) return false; try { ch.send({ type: 'broadcast', event: 'm', payload: p }); return true; } catch (e) { return false; } },
+      cerrar: () => { try { sb.removeChannel(ch); } catch (e) { /* nada */ } },
+    };
+  }
+
+  return { presencia, guardar, listar, ocultar, marcarSerie, limpiarQuitadas, pendientes, vaciarCola, canalSala, hayNube: () => !!sb };
 })();
 window.addEventListener('online', () => Nube.vaciarCola());
