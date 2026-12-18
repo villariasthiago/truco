@@ -31,22 +31,20 @@ assert.strictEqual(r.points, 0);
 assert.strictEqual(X.resolver([K(12, 'oro'), J()]).points, 62);
 
 // corte
-// 7 en juegos + 1 suelta que se descarta => 0
+// se corta con la octava carta: quedan 7 en la mano
 let h = [K(1, 'oro'), K(2, 'oro'), K(3, 'oro'), K(9, 'copa'), K(9, 'oro'), K(9, 'espada'), K(5, 'basto'), K(12, 'basto')];
 let op = X.opcionDeCorte(h);
-assert(op && op.kind === 'resto' && op.points === 5, JSON.stringify(op && [op.kind, op.points]));
-h = [K(1, 'oro'), K(2, 'oro'), K(3, 'oro'), K(9, 'copa'), K(9, 'oro'), K(9, 'espada'), K(12, 'basto'), K(5, 'basto')];
-h[7] = K(11, 'basto');
-op = X.opcionDeCorte(h);
-assert.strictEqual(op, null); // 5+... sobran 11 y 12: más de 5 aun descartando uno
-// siete en juegos y una descartada = 0
+assert(op && op.kind === 'resto' && op.points === 5 && op.discard.n === 12, JSON.stringify(op && [op.kind, op.points]));
+h = [K(1, 'oro'), K(2, 'oro'), K(3, 'oro'), K(6, 'basto'), K(7, 'copa'), K(12, 'copa'), K(11, 'espada'), K(4, 'basto')];
+assert.strictEqual(X.opcionDeCorte(h), null); // sobran demasiados puntos aunque descarte uno
+// las 7 en juegos y la octava descartada = -10
 h = [K(1, 'oro'), K(2, 'oro'), K(3, 'oro'), K(9, 'copa'), K(9, 'oro'), K(9, 'espada'), K(9, 'basto'), K(12, 'basto')];
 op = X.opcionDeCorte(h);
-assert.strictEqual(op.kind, 'cero'); assert.strictEqual(op.points, 0);
-// las 8 en juegos: -10
+assert.strictEqual(op.kind, 'menosDiez'); assert.strictEqual(op.points, -10); assert.strictEqual(op.discard.n, 12);
+// las 8 en juegos: también se corta con una de ellas, quedan 7 en juegos
 h = [K(1, 'oro'), K(2, 'oro'), K(3, 'oro'), K(9, 'copa'), K(9, 'oro'), K(9, 'espada'), K(9, 'basto'), K(4, 'oro')];
 op = X.opcionDeCorte(h);
-assert.strictEqual(op.kind, 'todos'); assert.strictEqual(op.points, -10);
+assert.strictEqual(op.kind, 'menosDiez'); assert(op.discard && op.melds.reduce((n, m) => n + m.cards.length, 0) === 7);
 // chinchón
 h = [1, 2, 3, 4, 5, 6, 7].map(n => K(n, 'copa')).concat([K(12, 'oro')]);
 op = X.opcionDeCorte(h);
@@ -57,7 +55,7 @@ assert.strictEqual(op.kind, 'chinchonComodin'); assert.strictEqual(op.points, -1
 // no se corta con comodín suelto
 h = [K(1, 'oro'), K(2, 'oro'), K(3, 'oro'), K(9, 'copa'), K(9, 'oro'), K(9, 'espada'), K(9, 'basto'), J()];
 op = X.opcionDeCorte(h);
-assert.strictEqual(op.kind, 'todos'); // el comodín completa la escalera 1-2-3-4
+assert.strictEqual(op.kind, 'menosDiez'); // el comodín completa la escalera 1-2-3-4 y se descarta una
 // pegar
 const g = { type: 'group', num: 7, cards: [K(7, 'oro'), K(7, 'copa'), K(7, 'espada')], as: [{ n: 7, s: 'oro' }, { n: 7, s: 'copa' }, { n: 7, s: 'espada' }] };
 assert(X.puedePegar(g, K(7, 'basto')));

@@ -174,7 +174,7 @@
   }
 
   // ¿Qué pasa si "hand" (8 cartas) corta? null si no puede.
-  // kind: 'chinchon' (gana el partido) | 'chinchonComodin' (-10) | 'todos' (-10, las 8 en juegos) | 'cero' | 'resto'
+  // kind: 'chinchon' (gana el partido) | 'chinchonComodin' (-10) | 'menosDiez' (las 7 en juegos, -10) | 'resto' (suma lo que sobra)
   function opcionDeCorte(hand) {
     if (hand.length !== 8) return null;
     const ch = buscarChinchon(hand);
@@ -191,14 +191,14 @@
       const sobra = hand.filter(c => !usados.has(c.id));
       return { kind: ch.comodines ? 'chinchonComodin' : 'chinchon', points: ch.comodines ? MENOS_DIEZ : 0, melds, loose: [], discard: sobra[0] || null };
     }
-    const todo = resolver(hand);
-    if (todo.points === 0) return { kind: 'todos', points: MENOS_DIEZ, melds: todo.melds, loose: [], discard: null };
+    // Se corta con la octava carta (la que se descarta boca abajo y no cuenta): quedan 7 en la mano.
     let mejor = null;
     for (const d of hand) {
       if (esComodin(d)) continue; // el comodín no se descarta
       const r = resolver(hand.filter(c => c.id !== d.id));
       if (r.points > MAX_SUELTO) continue;
-      if (!mejor || r.points < mejor.points || (r.points === mejor.points && val(d) > val(mejor.discard))) mejor = { kind: r.points === 0 ? 'cero' : 'resto', points: r.points, melds: r.melds, loose: r.loose, discard: d };
+      const pts = r.points === 0 ? MENOS_DIEZ : r.points; // las 7 en juegos: -10
+      if (!mejor || pts < mejor.points || (pts === mejor.points && val(d) > val(mejor.discard))) mejor = { kind: r.points === 0 ? 'menosDiez' : 'resto', points: pts, melds: r.melds, loose: r.loose, discard: d };
     }
     return mejor;
   }

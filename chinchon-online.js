@@ -432,7 +432,7 @@ if (!cid) { cid = newId(); try { (USE_BC ? sessionStorage : localStorage).setIte
       if (r.kind === 'chinchon') return `🎉 ¡CHINCHÓN de ${esc2(nom)}! Ganó el partido`;
       return v.winner === null ? 'Partido terminado' : `🏆 Ganó ${esc2(v.names[v.winner])}`;
     }
-    return { chinchonComodin: `${esc2(nom)} hizo chinchón con comodín (−10)`, todos: `${esc2(nom)} cortó con todas las cartas en juegos (−10)`, cero: `${esc2(nom)} cortó sin puntos sueltos`, resto: `${esc2(nom)} cortó`, mazo: 'Se acabó el mazo: nadie cortó' }[r.kind] || 'Fin de la mano';
+    return { chinchonComodin: `${esc2(nom)} hizo chinchón con comodín (−10)`, menosDiez: `${esc2(nom)} cortó con las 7 cartas en juegos (−10)`, resto: `${esc2(nom)} cortó`, mazo: 'Se acabó el mazo: nadie cortó' }[r.kind] || 'Fin de la mano';
   }
   function resultadoHtml(v) {
     const r = v.result; if (!r) return '';
@@ -491,7 +491,7 @@ if (!cid) { cid = newId(); try { (USE_BC ? sessionStorage : localStorage).setIte
       <h4>Turno</h4><p>Robás una carta (del mazo, o solo la última del pozo) y descartás una. No podés descartar un comodín ni la carta que acabás de tomar del pozo. Si se acaba el mazo se mezcla el pozo; si se acaba por segunda vez la mano termina sin corte.</p>
       <h4>Juegos</h4><p><b>Grupo:</b> 3 o 4 cartas del mismo número, de distinto palo (máximo 1 comodín).<br><b>Escalera:</b> 3 o más cartas seguidas del mismo palo (hasta 2 comodines). El Ancho solo va antes del 2 (1-2-3), nunca después del Rey.<br><b>Chinchón:</b> las 7 cartas forman una sola escalera del mismo palo.</p>
       <h4>Cortar</h4><p>Primero robás y después cortás. No se corta con un comodín suelto. Los demás bajan sus juegos y pegan cartas a los juegos de la mesa; el sistema lo arma solo de la mejor forma.</p>
-      <h4>Puntos de la mano</h4><p>Quien no corta: suma lo que le quedó suelto. Quien corta: lo que le sobra (máx. 5); si descarta su última carta sobrante, 0; si usa las 8 cartas en juegos, −10. Chinchón con comodín: −10. Chinchón sin comodín: gana el partido y los demás suman 100.</p>
+      <h4>Puntos de la mano</h4><p>Quien no corta: suma lo que le quedó suelto. Se corta con la octava carta (la que robaste o la que sobra), que se descarta boca abajo y no cuenta: te quedan 7 en la mano. Si los puntos sueltos de esas 7 son 5 o menos, los sumás; si las 7 forman juegos, restás 10. Chinchón con comodín: −10. Chinchón sin comodín: gana el partido y los demás suman 100.</p>
       <h4>Engancharse</h4><p>Se puede sumar alguien a una partida empezada (máximo 4). Entra en la próxima mano con los puntos del que más lleva. Quien ya quedó afuera no vuelve.</p></div>`);
   }
 
