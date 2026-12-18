@@ -42,7 +42,7 @@ const Truco = (() => {
     return { pts: ev(c), cards: [c] };
   }
   const hasFlor = h => h.length === 3 && h.every(c => c.s === h[0].s);
-  const florPts = h => 20 + h.reduce((a, c) => a + ev(c), 0);
+  const florPts = h => 20 + h.map(ev).sort((a, b) => b - a).slice(0, 2).reduce((a, b) => a + b, 0); // como el envido: las dos cartas más altas
 
   function shuffle(rng) {
     const d = [];

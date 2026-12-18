@@ -166,3 +166,9 @@ assert.strictEqual(CH.estado([[105, 105]], 2).terminado, true);
 assert.strictEqual(CH.quienReparte([], 4, 0), 0);
 assert.strictEqual(CH.quienReparte([[0, 101, 0]], 3, 0), 2); // saltea al eliminado
 console.log('chinchón OK');
+
+// Flor: se compara como el envido (20 + las dos cartas más altas; las figuras valen 0)
+assert.strictEqual(T.florPts([C(7, 'oro'), C(6, 'oro'), C(4, 'oro')]), 33);
+assert.strictEqual(T.florPts([C(12, 'copa'), C(11, 'copa'), C(10, 'copa')]), 20);
+assert.strictEqual(T.florPts([C(5, 'basto'), C(12, 'basto'), C(1, 'basto')]), 26);
+console.log('flor OK');

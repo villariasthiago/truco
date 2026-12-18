@@ -2,12 +2,32 @@ const Reglamento = {
 "fuente": "Reglas oficiales de la Asociación Argentina de Truco (ASART) · www.asart.com.ar",
 "secciones": [
 {
+"id": "guia",
+"t": "🎓 Guía rápida para aprender a jugar",
+"i": [
+"Si nunca jugaste, leé esto en 2 minutos. Después podés ir al reglamento completo.",
+"1) Qué se juega: cada uno recibe 3 cartas de una baraja española de 40. Se juegan hasta 3 rondas (bazas): en cada una los dos tiran una carta y gana la más fuerte. Quien gana 2 rondas se lleva la mano.",
+"2) Quién arranca: el “mano” tira primero. En la mano siguiente es mano el otro, y así se alternan.",
+"3) Qué carta le gana a cuál (de la más fuerte a la más débil): 1 de espada · 1 de basto · 7 de espada · 7 de oro · todos los 3 · todos los 2 · 1 de oro y 1 de copa · 12 · 11 · 10 · 7 de copa y 7 de basto · 6 · 5 · 4. Ojo: el 4 es la más baja, ¡y el 3 le gana al 2 y al 1 falsos!",
+"4) Parda: si las dos cartas valen lo mismo, empatan la ronda. Si empata la primera, gana quien gane la segunda. Si empatan todas, gana el mano.",
+"5) El truco: es el canto que sube los puntos de la mano. La mano vale 1 punto; si cantás “Truco” pasa a valer 2, con “Retruco” 3 y con “Vale cuatro” 4. El rival responde “Quiero” o “No quiero”. Si no quiere, te llevás los puntos de antes del canto (con un Truco no querido, 1 punto). Solo puede subir el que dijo “Quiero” al último canto.",
+"6) El envido: es una apuesta aparte, y solo se puede cantar en la primera ronda, antes de tirar tu primera carta (y antes de que haya un truco querido). Se compara el “tanto” de cada uno: con dos cartas del mismo palo valen 20 más el número de las dos (las figuras 10, 11 y 12 valen 0). Si no tenés dos del mismo palo, vale tu carta más alta (las figuras valen 0). Ejemplo: 7 y 6 de oro = 20 + 7 + 6 = 33.",
+"7) Cuánto vale el envido: Envido 2 puntos, Real envido 3, Falta envido lo que le falta al que va ganando para ganar. Si el rival dice “No quiero”, te llevás 1 punto. Se pueden subir las apuestas (por ejemplo, Envido y después Real envido).",
+"8) Cantar los puntos: si se quiso el envido, canta primero el mano. El otro, si no lo supera, dice “Son buenas” (y no muestra nada). Si lo supera, canta los suyos. En empate gana el mano. En la app esto se hace con los botones “Tengo …” y “Son buenas”.",
+"9) Irse al mazo: te rendís en la mano y el rival se lleva los puntos que estén en juego. Si todavía se podía cantar envido, el rival se lleva 1 punto más.",
+"10) Cómo se gana: el partido se juega a 15 o a 30 puntos (se elige al crear la sala). Gana quien llega primero.",
+"11) La flor (opcional): si jugás “con flor” y tus 3 cartas son del mismo palo, tenés flor, que vale 3 puntos. Mirá la sección “La Flor” de este reglamento.",
+"12) En la app: tocá una carta para tirarla. Los botones de abajo (Truco, Envido, Flor, Quiero, No quiero, Irse al mazo…) aparecen solo cuando se pueden usar. Desde la segunda ronda podés tirar una carta tapada. Arriba ves los puntos y qué se cantó.",
+"Consejo para empezar: antes de cantar envido fijate si tenés dos cartas del mismo palo (tanto de 25 o más es bueno), y antes de cantar truco fijate si tenés alguna carta fuerte (1 de espada, 1 de basto, 7 de espada o 7 de oro)."
+]
+},
+{
 "id": "app",
 "t": "Cómo se juega en esta app (diferencias con ASART)",
 "i": [
 "Esta app sigue el reglamento de ASART en lo esencial. Estas son las diferencias a tener en cuenta:",
 "Se juega un solo chico, a 15 o a 30 (ASART: chico a 30 y partido al mejor de 3 chicos).",
-"ASART juega sin flor; la app permite elegir con o sin flor al crear la sala. La flor no está en este reglamento (ASART la desarrolla en su web).",
+"ASART juega sin flor; la app permite elegir con o sin flor al crear la sala. Las reglas de la flor están en la sección “La Flor”.",
 "La app permite tirar una carta tapada desde la segunda baza. En ASART lo equivalente es “pasar” (cap. 5.8).",
 "Irse al mazo: se pierden 2 puntos (1 de envido + 1 de truco) si el envido todavía se podía cantar; si no, solo los puntos del truco (8.4).",
 "Falta envido: si el partido es a 30 y ambos están en malas, se gana el chico directamente (4.3.2). En el resto de los casos vale lo que le falta al que va ganando.",
@@ -108,7 +128,26 @@ const Reglamento = {
 "4.4.1. Debe declarar primero su puntaje el jugador sentado a la derecha del repartidor (el mano). Si alguien se adelanta, también es válido; en ese caso el rival puede pedir que declare el jugador al que le correspondía, para poder deducir sus cartas.",
 "4.4.2. Si un jugador canta su puntaje y el rival no logra superarlo, NO está obligado a declarar el suyo: alcanza con decir “SON BUENAS”. Así el canto pasa al compañero, que puede declarar igual o mostrar un puntaje mayor. Sirve para que el rival no deduzca combinaciones para el truco.",
 "En la app: si hay empate de tantos, gana el mano.",
-"4.4.3. Con tres cartas del mismo palo (se juega sin flor) es obligación cantar las dos de mayor puntaje en el envido, con las penalidades del punto 4.6.6."
+"4.4.3. Con tres cartas del mismo palo (sin flor) es obligación cantar las dos de mayor puntaje en el envido, con las penalidades del punto 4.6.6."
+]
+},
+{
+"id": "flor",
+"t": "La Flor (si se juega con flor)",
+"i": [
+"En la app la flor es opcional: se elige “con flor” o “sin flor” al crear la sala (por defecto, sin flor). Antes de empezar la partida los dos tienen que saber cuál se usa.",
+"Tenés flor cuando las tres cartas que te tocaron son del mismo palo. Ejemplo: 3, 6 y 12 de copa.",
+"La flor se canta en la primera parte de la mano, antes de tirar tu primera carta. Si no la cantás antes de jugar la primera carta, la perdés. En la app tenés el botón “Flor” mientras se pueda cantar.",
+"Si alguno canta “Flor”, ya no se juega el envido: si había un envido cantado, se anula. Con flor no podés cantar envido.",
+"La flor vale 3 puntos. A diferencia del envido, el rival no tiene que quererla: se anotan directamente los 3 puntos, salvo que el rival también tenga flor.",
+"Si el rival también tiene flor, puede responder con una de estas opciones (se pueden subir sin seguir un orden fijo; por ejemplo, se puede cantar “Contraflor al resto” sin haber cantado “Contraflor” antes):",
+"• “Con flor me achico”: no quiere competir; el que cantó la flor se lleva 4 puntos. (Esta opción viene del reglamento tradicional; en la app está disponible.)",
+"• “Contraflor”: vale 6 puntos. El que la cantó propone comparar las dos flores; el otro responde “Quiero” (se comparan los puntos y el ganador se lleva 6) o “No quiero” (el que cantó se lleva 4 puntos).",
+"• “Contraflor al resto”: vale lo que falte para terminar el partido. El rival responde “Quiero” o “No quiero” (si no quiere, el que cantó se lleva 4 puntos, o 6 si la había subido desde una Contraflor).",
+"Cuando hay flor contra flor y se quiere, se comparan los puntos de cada una: se cuentan igual que el envido, 20 más el valor de las dos cartas más altas (las figuras valen 0). Ejemplo: 7, 6 y 4 de oro = 20 + 7 + 6 = 33. Si empatan, gana el mano. Las dos flores se muestran en la mesa con sus puntos.",
+"Cada uno debe cantar su propia flor: nadie puede cantarla por otro.",
+"Resumen de puntos: Flor 3 · Con flor me achico 4 · Contraflor 6 (no querida 4) · Contraflor al resto: lo que falta para terminar.",
+"¿Por qué muchos juegan sin flor? Porque con flor no se puede “mentir” (se sabe exactamente qué cartas hay). Sin flor, si tenés tres cartas del mismo palo, podés cantar el envido igual, contando solo las dos de mayor valor."
 ]
 },
 {
