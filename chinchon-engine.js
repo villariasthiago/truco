@@ -259,7 +259,6 @@
     let tope = mazo.pop();
     while (esComodin(tope)) { mazo.unshift(tope); tope = mazo.pop(); }
     st.mazo = mazo; st.pozo = [tope]; st.reshuffles = 0;
-    st.hands = st.hands.map(h => h.sort(ordenar));
     st.turn = siguienteVivo(st, st.dealer);
     st.step = 'draw'; st.tomoPozo = null;
     st.phase = 'playing'; st.result = null; st.ready = st.players.map(() => false);
@@ -295,7 +294,6 @@
         const c = st.mazo.pop(); st.hands[p].push(c); st.tomoPozo = null;
         log(st, `${st.players[p].name} robó del mazo`);
       }
-      st.hands[p].sort(ordenar);
       st.step = 'discard';
       ev(st, 'robar', { p, de: a.de === 'pozo' ? 'pozo' : 'mazo' });
       return true;

@@ -40,7 +40,7 @@
 .ch-b.dn{background:#384054;color:#fff}
 .ch-b.cut{background:var(--yes);color:#06210f}
 .ch-hand{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 6px;padding:8px 8px 10px;padding-bottom:calc(10px + env(safe-area-inset-bottom));min-height:calc(var(--chw)*1.5 + 20px)}
-.ch-card{width:var(--chw);aspect-ratio:2/3;position:relative;border-radius:10px;transition:transform .18s;user-select:none;-webkit-user-select:none;cursor:pointer}
+.ch-card{touch-action:none;width:var(--chw);aspect-ratio:2/3;position:relative;border-radius:10px;transition:transform .18s;user-select:none;-webkit-user-select:none;cursor:pointer}
 .ch-card svg{display:block;width:100%;height:100%;filter:drop-shadow(0 4px 7px #000a);pointer-events:none}
 .ch-card.sel{transform:translateY(-14px)}
 .ch-card.bloq{opacity:.55}
@@ -78,3 +78,5 @@
 .ch-rbox .win{color:var(--yes)}
 
 .ch-result.quieto .ch-rbox{animation:none}
+
+.ch-tip{text-align:center;color:var(--mut);font-size:12px;margin:-2px 0 6px}

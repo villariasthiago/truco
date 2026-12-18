@@ -19,7 +19,7 @@ if (!cid) { cid = newId(); try { (USE_BC ? sessionStorage : localStorage).setIte
   let V = null;                 // vista del juego
   let lobbyV = [];              // nombres en la sala antes de empezar
   let connState = 'wait';
-  let selId = null, vistas = new Set(), lastEv = null, lastTap = { id: -1, t: 0 }, handNoVisto = null;
+  let ultimoArrastre = 0, ordenMano = [], arrastrando = false, renderPendiente = false, selId = null, vistas = new Set(), lastEv = null, lastTap = { id: -1, t: 0 }, handNoVisto = null;
   const N = { peer: null, conns: {}, conn: null, bc: null, sb: null, via: 'peer', fb: null, lastSeen: 0 };
   const chatLog = [];
   let sigOnline = '', resultadoKey = null;
@@ -326,6 +326,7 @@ if (!cid) { cid = newId(); try { (USE_BC ? sessionStorage : localStorage).setIte
 
   function render() {
     if (mode === 'entry') return;
+    if (arrastrando) { renderPendiente = true; return; }
     if (mode === 'lobby' || !V) return renderLobby();
     renderGame();
   }
@@ -399,14 +400,21 @@ if (!cid) { cid = newId(); try { (USE_BC ? sessionStorage : localStorage).setIte
       const lab = !v.corte ? '' : v.corte.kind === 'chinchon' ? '🎉 ¡Chinchón!' : v.corte.points < 0 ? `✂️ Cortar (${v.corte.points})` : `✂️ Cortar (${v.corte.points} pts)`;
       acciones = `${sel !== null ? '<button class="ch-b dn" data-ch="descartar">Descartar</button>' : ''}${v.corte ? `<button class="ch-b cut" data-ch="cortar">${lab}</button>` : ''}`;
     }
-    const mano = (v.hand || []).map((x, k) => {
+    // orden propio: las cartas llegan como se repartieron y cada uno las acomoda a su gusto
+    if (nuevaMano) ordenMano = [];
+    const ids = (v.hand || []).map(x => x.c.id);
+    ordenMano = ordenMano.filter(i => ids.includes(i)).concat(ids.filter(i => !ordenMano.includes(i)));
+    const porId = new Map((v.hand || []).map(x => [x.c.id, x]));
+    const ayuda = LS.get('chinchon_ayuda', false);
+    const manoOrd = ordenMano.map(i => porId.get(i));
+    const mano = manoOrd.map((x, k) => {
       const nueva = !vistas.has(x.c.id);
       const dis = miTurno && v.step === 'discard' && (x.c.id === v.noDescartar || x.c.n === 0);
-      return `<div class="ch-card ${x.g >= 0 ? 'g' + (x.g % 4) : 'suelta'} ${sel === x.c.id ? 'sel' : ''} ${dis ? 'bloq' : ''} ${nuevaMano ? 'dealin' : nueva ? 'enter' : ''}" ${nuevaMano ? `style="animation-delay:${(0.2 + k * 0.12).toFixed(2)}s"` : ''} data-card="${x.c.id}">${carta(x.c)}</div>`;
+      return `<div class="ch-card ${ayuda ? (x.g >= 0 ? 'g' + (x.g % 4) : 'suelta') : ''} ${sel === x.c.id ? 'sel' : ''} ${dis ? 'bloq' : ''} ${nuevaMano ? 'dealin' : nueva ? 'enter' : ''}" ${nuevaMano ? `style="animation-delay:${(0.2 + k * 0.12).toFixed(2)}s"` : ''} data-card="${x.c.id}">${carta(x.c)}</div>`;
     }).join('');
     (v.hand || []).forEach(x => vistas.add(x.c.id));
     if (nuevaMano) vistas = new Set((v.hand || []).map(x => x.c.id));
-    const info = (v.hand && v.hand.length === 7 && !v.out[yo]) ? `<span class="chip">Sueltas: ${v.sueltos} pts</span>` : '';
+    const info = (ayuda && v.hand && v.hand.length === 7 && !v.out[yo]) ? `<span class="chip">Sueltas: ${v.sueltos} pts</span>` : '';
 
     el.innerHTML = `${topBar()}
       <div class="ch-jugs">${jugadores}</div>
@@ -416,6 +424,7 @@ if (!cid) { cid = newId(); try { (USE_BC ? sessionStorage : localStorage).setIte
       <div class="ch-acts">${acciones}</div>
       <div class="mine-info">${info}</div>
       <div class="ch-hand">${mano}</div>
+      ${v.hand && v.hand.length > 1 ? '<div class="ch-tip">Arrastrá las cartas para ordenarlas</div>' : ''}
       ${v.phase === 'handOver' || v.phase === 'gameOver' ? resultadoHtml(v) : ''}`;
     setConn(connState);
   }
@@ -466,6 +475,7 @@ if (!cid) { cid = newId(); try { (USE_BC ? sessionStorage : localStorage).setIte
       <p style="color:var(--mut);margin-top:0">Conexión: ${soyHost ? '🟢 anfitrión' : connState === 'ok' ? '🟢 conectado' : connState === 'wait' ? '🟡 esperando' : '🔴 reconectando'}</p>
       ${soyHost ? '<button class="btn" data-chm="compartir">Compartir invitación</button>' : ''}
       <div class="row" style="margin-top:10px"><button class="btn sec" data-chm="sonido">${Sfx.sound ? '🔊 Sonido: sí' : '🔇 Sonido: no'}</button></div>
+      <button class="btn sec" data-chm="ayuda">${LS.get('chinchon_ayuda', false) ? '💡 Ayuda de juegos: sí' : '💡 Ayuda de juegos: no'}</button>
       <button class="btn sec" data-chm="reglas">📖 Reglas del chinchón online</button>
       ${quitables.length ? `<h2 style="margin-top:16px">Sacar a un jugador</h2><p class="s-ayuda">Si alguien se fue y no vuelve, sacalo para que siga la partida.</p>${quitables.map(x => `<button class="btn sec" data-chm="sacar" data-i="${x.i}">Sacar a ${esc2(x.p.name)}</button>`).join('')}` : ''}
       <button class="btn sec" data-chm="salir" style="margin-top:14px">${soyHost ? 'Salir (la sala queda guardada)' : 'Salir de la sala'}</button>`);
@@ -491,7 +501,7 @@ if (!cid) { cid = newId(); try { (USE_BC ? sessionStorage : localStorage).setIte
       <h4>Turno</h4><p>Robás una carta (del mazo, o solo la última del pozo) y descartás una. No podés descartar un comodín ni la carta que acabás de tomar del pozo. Si se acaba el mazo se mezcla el pozo; si se acaba por segunda vez la mano termina sin corte.</p>
       <h4>Juegos</h4><p><b>Grupo:</b> 3 o 4 cartas del mismo número, de distinto palo (máximo 1 comodín).<br><b>Escalera:</b> 3 o más cartas seguidas del mismo palo (hasta 2 comodines). El Ancho solo va antes del 2 (1-2-3), nunca después del Rey.<br><b>Chinchón:</b> las 7 cartas forman una sola escalera del mismo palo.</p>
       <h4>Cortar</h4><p>Primero robás y después cortás. No se corta con un comodín suelto. Los demás bajan sus juegos y pegan cartas a los juegos de la mesa; el sistema lo arma solo de la mejor forma.</p>
-      <h4>Puntos de la mano</h4><p>Quien no corta: suma lo que le quedó suelto. Se corta con la octava carta (la que robaste o la que sobra), que se descarta boca abajo y no cuenta: te quedan 7 en la mano. Si los puntos sueltos de esas 7 son 5 o menos, los sumás; si las 7 forman juegos, restás 10. Chinchón con comodín: −10. Chinchón sin comodín: gana el partido y los demás suman 100.</p>
+      <h4>Puntos de la mano</h4><p>Quien no corta: suma lo que le quedó suelto. Las cartas te llegan sin ordenar: arrastralas para acomodarlas como quieras. En el menú podés activar la ayuda de juegos, que marca con colores lo que ya combina. Se corta con la octava carta (la que robaste o la que sobra), que se descarta boca abajo y no cuenta: te quedan 7 en la mano. Si los puntos sueltos de esas 7 son 5 o menos, los sumás; si las 7 forman juegos, restás 10. Chinchón con comodín: −10. Chinchón sin comodín: gana el partido y los demás suman 100.</p>
       <h4>Engancharse</h4><p>Se puede sumar alguien a una partida empezada (máximo 4). Entra en la próxima mano con los puntos del que más lleva. Quien ya quedó afuera no vuelve.</p></div>`);
   }
 
@@ -532,6 +542,7 @@ if (!cid) { cid = newId(); try { (USE_BC ? sessionStorage : localStorage).setIte
       return;
     }
     const cd = t.closest('[data-card]');
+    if (cd && V && Date.now() - ultimoArrastre < 350) return;
     if (cd && V) {
       if (!(V.puedeDescartar)) { selId = null; return; }
       const id = +cd.dataset.card, x = V.hand.find(h => h.c.id === id);
@@ -555,12 +566,61 @@ if (!cid) { cid = newId(); try { (USE_BC ? sessionStorage : localStorage).setIte
     const k = m.dataset.chm;
     if (k === 'compartir') { closeSheet(); compartir(); }
     else if (k === 'sonido') { Sfx.sound = !Sfx.sound; LS.set('truco_sound', Sfx.sound); abrirMenu(); }
+    else if (k === 'ayuda') { LS.set('chinchon_ayuda', !LS.get('chinchon_ayuda', false)); abrirMenu(); render(); }
     else if (k === 'reglas') abrirReglas();
     else if (k === 'salir') salir();
     else if (k === 'cancelar') closeSheet();
     else if (k === 'cortarYa') { closeSheet(); hacer({ type: 'cortar' }); }
     else if (k === 'sacar' && ST) { const i = +m.dataset.i; if (confirm(`¿Sacar a ${ST.players[i].name} de la partida?`)) { X.sacar(ST, i); closeSheet(); pushUpdate(); } }
   });
+
+
+  // Arrastrar cartas de la mano para ordenarlas
+  (function () {
+    const mano = () => el.querySelector('.ch-hand');
+    let d = null;
+    el.addEventListener('pointerdown', e => {
+      const c = e.target.closest('.ch-card[data-card]');
+      if (!c || !c.parentNode.classList.contains('ch-hand') || e.button > 0) return;
+      d = { c, id: +c.dataset.card, x0: e.clientX, y0: e.clientY, mov: false, pid: e.pointerId };
+    });
+    el.addEventListener('pointermove', e => {
+      if (!d || e.pointerId !== d.pid) return;
+      const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
+      if (!d.mov) {
+        if (Math.hypot(dx, dy) < 9) return;
+        d.mov = true; arrastrando = true;
+        try { d.c.setPointerCapture(d.pid); } catch (_) {}
+        d.c.style.transition = 'none'; d.c.style.zIndex = 20; d.c.style.opacity = '.92';
+      }
+      d.c.style.transform = `translate(${dx}px,${dy}px) scale(1.06)`;
+    });
+    const fin = e => {
+      if (!d || e.pointerId !== d.pid) return;
+      const cur = d; d = null;
+      if (!cur.mov) return;
+      ultimoArrastre = Date.now();
+      // la carta se suelta sobre la más cercana: va antes o después según de qué lado cae
+      const r0 = cur.c.getBoundingClientRect();
+      const cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2;
+      let best = null, bd = 1e9;
+      mano().querySelectorAll('.ch-card').forEach(n => {
+        if (n === cur.c) return;
+        const r = n.getBoundingClientRect(), nx = r.left + r.width / 2, ny = r.top + r.height / 2;
+        const dist = Math.hypot(cx - nx, (cy - ny) * 1.5);
+        if (dist < bd) { bd = dist; best = { id: +n.dataset.card, despues: cx > nx }; }
+      });
+      if (best) {
+        ordenMano = ordenMano.filter(i => i !== cur.id);
+        const k = ordenMano.indexOf(best.id);
+        ordenMano.splice(best.despues ? k + 1 : k, 0, cur.id);
+      }
+      arrastrando = false; renderPendiente = false;
+      render();
+    };
+    el.addEventListener('pointerup', fin);
+    el.addEventListener('pointercancel', fin);
+  })();
 
   // Entrada por link (?chinchon=CODIGO)
   const linkCod = String(params.get('chinchon') || '').toUpperCase().slice(0, 5);
