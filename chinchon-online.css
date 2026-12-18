@@ -80,3 +80,10 @@
 .ch-result.quieto .ch-rbox{animation:none}
 
 .ch-tip{text-align:center;color:var(--mut);font-size:12px;margin:-2px 0 6px}
+
+.ch-bajada{padding:6px 10px}
+.ch-bajada .ch-sec{margin:2px 0 6px}
+.ch-bajada .ch-juego{cursor:pointer;transition:box-shadow .15s,transform .15s}
+.ch-bajada .ch-juego.encaja{box-shadow:0 0 0 2px var(--acc2),0 0 14px var(--acc2);transform:translateY(-2px)}
+.ch-hand.nube{gap:4px;--chw:min(15vw,66px)}
+.ch-b[disabled]{opacity:.4;pointer-events:none}

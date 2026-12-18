@@ -318,6 +318,7 @@
       finMano(st, { p, op }, rng);
       return true;
     }
+    if (a.type === 'bajarJuego' || a.type === 'pegar' || a.type === 'deshacer' || a.type === 'auto' || a.type === 'bajado') return accionBaja(st, p, a, rng);
     if (a.type === 'listo') {
       if (st.phase !== 'handOver') return false;
       st.ready[p] = true;
@@ -349,11 +350,41 @@
       st.mazo.unshift(...st.hands[p]); st.hands[p] = [];
       if (st.turn === p) { st.turn = siguienteVivo(st, p); st.step = 'draw'; st.tomoPozo = null; if (!prepararTurno(st)) finMano(st, null, Math.random); }
     }
+    if (st.phase === 'bajando' && st.baja) { st.hands[p] = []; if (st.baja.orden[st.baja.i] === p) avanzarBaja(st, Math.random); }
     if (st.phase === 'handOver') { st.ready[p] = true; if (vivos(st).every(i => st.ready[i])) deal(st, Math.random); }
     return true;
   }
 
   // ---------------- Fin de mano ----------------
+  // Baja sola las cartas de un jugador: arma lo mejor posible y pega todo lo que se pueda (modifica "mesa")
+  function autoBajar(hand, mesa, i) {
+    let mejor = null;
+    for (const forma of todasLasFormas(hand)) {
+      const m2 = mesa.map(copiaJuego);
+      const propios = forma.melds.map(m => Object.assign(copiaJuego(m), { owner: i }));
+      const sueltas = pegarTodo(forma.loose, m2.concat(propios));
+      const pts = sueltas.reduce((s, c) => s + val(c), 0);
+      if (!mejor || pts < mejor.pts || (pts === mejor.pts && sueltas.length < mejor.sueltas.length)) mejor = { forma, pts, sueltas };
+    }
+    const propios = mejor.forma.melds.map(m => Object.assign(copiaJuego(m), { owner: i }));
+    mesa.push(...propios);
+    const antes = mejor.forma.loose.slice();
+    const sueltas = pegarTodo(antes, mesa);
+    const sid = new Set(sueltas.map(c => c.id));
+    return { propios, sueltas, pegadas: antes.filter(c => !sid.has(c.id)) };
+  }
+
+  // Juego armado a mano con las cartas elegidas (null si no es válido)
+  function armarJuego(cards) {
+    const nat = cards.filter(c => !esComodin(c));
+    if (cards.length < 3 || nat.length < 2 || new Set(cards.map(c => c.id)).size !== cards.length) return null;
+    const ids = new Set(cards.map(c => c.id));
+    for (const m of juegosCon(nat[0], cards)) {
+      if (m.cards.length === cards.length && m.cards.every(c => ids.has(c.id))) return m;
+    }
+    return null;
+  }
+
   function finMano(st, corte, rng) {
     const orden = [];
     const empieza = corte ? corte.p : st.turn;
@@ -375,28 +406,89 @@
       st.hands[corte.p] = [];
       if (corte.op.kind === 'chinchon') ganaChinchon = true;
     }
+    const ctx = { kind, cutter: corte ? corte.p : null, mesa, filas, delta, orden, ganaChinchon, manual: !!corte && !ganaChinchon, i: 0, undo: [], pegadas: {} };
+    if (ctx.manual && orden.some(i => !st.out[i])) {
+      // el que corta baja sus juegos; los demás bajan y pegan a mano, uno por uno
+      st.phase = 'bajando'; st.baja = ctx;
+      avanzarBaja(st, rng);
+      return;
+    }
+    cerrarMano(st, ctx);
+  }
+
+  function avanzarBaja(st, rng) {
+    const b = st.baja;
+    while (b.i < b.orden.length && st.out[b.orden[b.i]]) b.i++;
+    b.undo = [];
+    if (b.i >= b.orden.length) { st.baja = null; cerrarMano(st, b); }
+  }
+
+  // Acciones del que está bajando: bajarJuego {ids} | pegar {id, juego} | deshacer | auto | bajado
+  function accionBaja(st, p, a, rng) {
+    const b = st.baja;
+    if (st.phase !== 'bajando' || !b || b.orden[b.i] !== p) return false;
+    const hand = st.hands[p];
+    const snap = () => b.undo.push({ hand: hand.slice(), mesa: b.mesa.map(copiaJuego), pegadas: (b.pegadas[p] || []).slice() });
+    if (a.type === 'bajarJuego') {
+      const ids = Array.isArray(a.ids) ? a.ids : [];
+      const cards = ids.map(id => hand.find(c => c.id === id));
+      if (cards.some(c => !c)) return false;
+      const m = armarJuego(cards);
+      if (!m) return false;
+      snap();
+      m.owner = p; m.pegadas = [];
+      b.mesa.push(m);
+      st.hands[p] = hand.filter(c => ids.indexOf(c.id) < 0);
+      log(st, `${st.players[p].name} bajó un juego`);
+      ev(st, 'bajar', { p });
+      return true;
+    }
+    if (a.type === 'pegar') {
+      const c = hand.find(x => x.id === a.id), m = b.mesa[a.juego];
+      if (!c || !m || !puedePegar(m, c)) return false;
+      snap();
+      pegar(m, c); (m.pegadas = m.pegadas || []).push(c.id);
+      (b.pegadas[p] = b.pegadas[p] || []).push(c.id);
+      st.hands[p] = hand.filter(x => x.id !== c.id);
+      ev(st, 'bajar', { p });
+      return true;
+    }
+    if (a.type === 'deshacer') {
+      const s = b.undo.pop();
+      if (!s) return false;
+      st.hands[p] = s.hand; b.mesa = s.mesa; b.pegadas[p] = s.pegadas;
+      return true;
+    }
+    if (a.type === 'auto') {
+      const r = autoBajar(hand, b.mesa, p);
+      st.hands[p] = r.sueltas;
+      b.pegadas[p] = (b.pegadas[p] || []).concat(r.pegadas.map(c => c.id));
+    } else if (a.type !== 'bajado') return false;
+    b.i++;
+    avanzarBaja(st, rng);
+    return true;
+  }
+
+  function cerrarMano(st, ctx) {
+    const { kind, cutter, mesa, filas, delta, orden, ganaChinchon } = ctx;
     if (ganaChinchon) {
       for (const i of orden) { delta[i] = LIMITE; filas[i].sueltas = st.hands[i].slice(); }
+    } else if (ctx.manual) {
+      for (const i of orden) {
+        if (st.out[i]) continue;
+        const sueltas = st.hands[i].slice();
+        filas[i].juegos = mesa.filter(m => m.owner === i);
+        filas[i].sueltas = sueltas;
+        const peg = new Set(ctx.pegadas[i] || []);
+        filas[i].pegadas = (ctx.pegadas[i] || []).slice();
+        delta[i] = sueltas.reduce((s, c) => s + val(c), 0);
+      }
     } else {
       for (const i of orden) {
-        // elige la forma de armar que deja menos puntos una vez pegado todo lo que se pueda
-        let mejor = null;
-        for (const forma of todasLasFormas(st.hands[i])) {
-          const m2 = mesa.map(copiaJuego);
-          const propios = forma.melds.map(m => Object.assign(copiaJuego(m), { owner: i }));
-          const sueltas = pegarTodo(forma.loose, m2.concat(propios));
-          const pts = sueltas.reduce((s, c) => s + val(c), 0);
-          if (!mejor || pts < mejor.pts || (pts === mejor.pts && sueltas.length < mejor.sueltas.length)) mejor = { forma, pts, sueltas };
-        }
-        // lo aplica de verdad sobre la mesa
-        const propios = mejor.forma.melds.map(m => Object.assign(copiaJuego(m), { owner: i }));
-        mesa.push(...propios);
-        const antes = mejor.forma.loose.slice();
-        const sueltas = pegarTodo(antes, mesa);
-        const sid = new Set(sueltas.map(c => c.id));
-        filas[i].juegos = propios; filas[i].sueltas = sueltas;
-        filas[i].pegadas = antes.filter(c => !sid.has(c.id));
-        delta[i] = sueltas.reduce((s, c) => s + val(c), 0);
+        // sin corte: cada uno arma lo mejor que puede con lo suyo
+        const r = autoBajar(st.hands[i], mesa, i);
+        filas[i].juegos = r.propios; filas[i].sueltas = r.sueltas; filas[i].pegadas = r.pegadas;
+        delta[i] = r.sueltas.reduce((s, c) => s + val(c), 0);
       }
     }
     // puntajes y eliminados
@@ -410,15 +502,15 @@
     st.manos.push(fila);
     const antes = st.out.slice();
     st.players.forEach((_, i) => { if (!st.out[i] && st.pts[i] >= LIMITE) st.out[i] = true; });
-    const res = { kind, cutter: corte ? corte.p : null, mesa, filas: filas.filter(f => !antes[f.p]), delta, nuevosFuera: st.players.map((_, i) => st.out[i] && !antes[i]) };
+    const res = { kind, cutter, mesa, filas: filas.filter(f => !antes[f.p]), delta, nuevosFuera: st.players.map((_, i) => st.out[i] && !antes[i]) };
     st.result = res;
-    st.phase = 'handOver';
+    st.phase = 'handOver'; st.baja = null;
     const vs = vivos(st);
-    if (ganaChinchon) return terminar(st, corte.p, res);
+    if (ganaChinchon) return terminar(st, cutter, res);
     if (vs.length <= 1) {
       let g;
       if (vs.length === 1) g = vs[0];
-      else g = desempate(st, delta, corte ? corte.p : null);
+      else g = desempate(st, delta, cutter);
       return terminar(st, g, res);
     }
     log(st, resumen(st, res));
@@ -471,10 +563,14 @@
         v.corte = op ? { kind: op.kind, points: op.points } : null;
       }
     }
+    if (st.phase === 'bajando' && st.baja) {
+      const b = st.baja, turno = b.orden[b.i];
+      v.baja = { mesa: b.mesa.map(copiaJuego), turno, cortó: b.cutter, puedeDeshacer: turno === p && b.undo.length > 0, cola: b.orden.slice(b.i) };
+    }
     v.cuentas = st.players.map((_, i) => (st.hands[i] ? st.hands[i].length : 0));
     return v;
   }
 
-  const api = { newGame, apply, view, deal, sacar, enganchar, sePuedeEnganchar, resolver, todasLasFormas, opcionDeCorte, buscarChinchon, puedePegar, pegarTodo, mazoNuevo, mezclar, val, esComodin, vivos, siguienteVivo, SUITS, LIMITE, MAX_JUGADORES };
+  const api = { newGame, apply, view, deal, sacar, enganchar, sePuedeEnganchar, resolver, todasLasFormas, opcionDeCorte, buscarChinchon, puedePegar, pegarTodo, armarJuego, mazoNuevo, mezclar, val, esComodin, vivos, siguienteVivo, SUITS, LIMITE, MAX_JUGADORES };
   if (typeof module !== 'undefined') module.exports = api; else root.Chin = api;
 })(typeof window !== 'undefined' ? window : globalThis);

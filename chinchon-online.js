@@ -19,7 +19,7 @@ if (!cid) { cid = newId(); try { (USE_BC ? sessionStorage : localStorage).setIte
   let V = null;                 // vista del juego
   let lobbyV = [];              // nombres en la sala antes de empezar
   let connState = 'wait';
-  let ultimoArrastre = 0, ordenMano = [], arrastrando = false, renderPendiente = false, selId = null, vistas = new Set(), lastEv = null, lastTap = { id: -1, t: 0 }, handNoVisto = null;
+  let selBaja = new Set(), ultimoArrastre = 0, ordenMano = [], arrastrando = false, renderPendiente = false, selId = null, vistas = new Set(), lastEv = null, lastTap = { id: -1, t: 0 }, handNoVisto = null;
   const N = { peer: null, conns: {}, conn: null, bc: null, sb: null, via: 'peer', fb: null, lastSeen: 0 };
   const chatLog = [];
   let sigOnline = '', resultadoKey = null;
@@ -221,7 +221,7 @@ if (!cid) { cid = newId(); try { (USE_BC ? sessionStorage : localStorage).setIte
 
   // ---------------- Acciones de la persona ----------------
   function hacer(a) {
-    selId = null;
+    selId = null; selBaja = new Set();
     if (role === 'host') { const s = hostSeat(); if (s >= 0 && applyAct(s, a)) pushUpdate(); else render(); }
     else guestSend({ t: 'act', a });
   }
@@ -372,6 +372,10 @@ if (!cid) { cid = newId(); try { (USE_BC ? sessionStorage : localStorage).setIte
     if (v.phase === 'playing') resultadoKey = null;
     const yo = v.me, juega = v.phase === 'playing';
     const miTurno = juega && yo !== null && v.turn === yo && !v.out[yo];
+    const bajando = v.phase === 'bajando' && !!v.baja;
+    const miBaja = bajando && yo !== null && v.baja.turno === yo;
+    if (!miBaja) selBaja = new Set();
+    selBaja = new Set([...selBaja].filter(i => (v.hand || []).some(x => x.c.id === i)));
     if (selId !== null && !(v.hand || []).some(x => x.c.id === selId)) selId = null;
     const on = v.online || [];
 
@@ -382,21 +386,39 @@ if (!cid) { cid = newId(); try { (USE_BC ? sessionStorage : localStorage).setIte
       </div>`).join('');
 
     let estado = '';
-    if (juega) {
+    if (bajando) {
+      const q = v.names[v.baja.turno];
+      estado = miBaja ? '<b>Te toca bajar</b> · armá juegos y pegá tus cartas a la mesa' : `Baja <b>${esc2(q)}</b>…`;
+    } else if (juega) {
       if (yo === null) estado = 'Mirando la partida · entrás en la próxima mano';
       else if (v.out[yo]) estado = 'Quedaste afuera · mirás la partida';
       else if (miTurno) estado = v.step === 'draw' ? '<b>Tu turno</b> · robá del mazo o del pozo' : '<b>Elegí una carta para descartar</b>' + (v.corte ? ' o cortá' : '');
       else estado = `Turno de <b>${esc2(v.names[v.turn])}</b>`;
     }
     const pozoTop = v.pozo.length ? v.pozo[v.pozo.length - 1] : null;
-    const mesa = `<div class="ch-mesa">
+    const selCartas = (v.hand || []).filter(x => selBaja.has(x.c.id)).map(x => x.c);
+    const unica = selCartas.length === 1 ? selCartas[0] : null;
+    const mesaBaja = bajando ? `<div class="ch-bajada"><div class="ch-sec">Mesa · cortó ${esc2(v.names[v.baja.cortó])}</div><div class="ch-juegos">${v.baja.mesa.map((m, j) => {
+      const encaja = miBaja && unica && X.puedePegar(m, unica);
+      const peg = new Set(m.pegadas || []);
+      return `<div class="ch-juego ${encaja ? 'encaja' : ''}" data-juego="${j}"><div class="due">${esc2(v.names[m.owner])}</div><div class="cs">${m.cards.map(c => mini(c, (peg.has(c.id) ? 'peg ' : '') + (c.n === 0 ? 'jk' : ''))).join('')}</div>${m.cards.some(c => c.n === 0) ? `<div class="as">${m.cards.map((c, i) => c.n === 0 ? `comodín = ${m.as[i].n} de ${m.as[i].s}` : '').filter(Boolean).join(' · ')}</div>` : ''}</div>`;
+    }).join('')}</div></div>` : '';
+    const mesa = bajando ? mesaBaja : `<div class="ch-mesa">
         <div class="ch-pila ${miTurno && v.step === 'draw' ? 'glow' : ''}" data-ch="mazo">${Cards.backSvg()}<span class="n">${v.mazo}</span><span class="et">Mazo</span></div>
         <div class="ch-pila ${miTurno && v.step === 'draw' && pozoTop ? 'glow' : ''}" data-ch="pozo">${pozoTop ? `${v.pozo.length > 1 ? `<div class="ant">${carta(v.pozo[v.pozo.length - 2])}</div>` : ''}${carta(pozoTop)}` : '<div class="vacio"></div>'}<span class="et">Pozo</span></div>
       </div>`;
 
     const sel = selId;
     let acciones = '';
-    if (miTurno && v.step === 'discard') {
+    if (bajando && miBaja) {
+      const ok = selCartas.length >= 3 && X.armarJuego(selCartas);
+      acciones = `<button class="ch-b dn" data-ch="bajarjuego" ${ok ? '' : 'disabled'}>Bajar juego${selCartas.length ? ' (' + selCartas.length + ')' : ''}</button>` +
+        (v.baja.puedeDeshacer ? '<button class="ch-b" data-ch="deshacer">↩ Deshacer</button>' : '') +
+        '<button class="ch-b" data-ch="autobajar">Automático</button><button class="ch-b cut" data-ch="bajado">Listo ✔</button>';
+    } else if (bajando && role === 'host') {
+      acciones = `<button class="ch-b" data-ch="bajarpor">Bajar por ${esc2(v.names[v.baja.turno])}</button>`;
+    }
+    if (!bajando && miTurno && v.step === 'discard') {
       const lab = !v.corte ? '' : v.corte.kind === 'chinchon' ? '🎉 ¡Chinchón!' : v.corte.points < 0 ? `✂️ Cortar (${v.corte.points})` : `✂️ Cortar (${v.corte.points} pts)`;
       acciones = `${sel !== null ? '<button class="ch-b dn" data-ch="descartar">Descartar</button>' : ''}${v.corte ? `<button class="ch-b cut" data-ch="cortar">${lab}</button>` : ''}`;
     }
@@ -410,11 +432,12 @@ if (!cid) { cid = newId(); try { (USE_BC ? sessionStorage : localStorage).setIte
     const mano = manoOrd.map((x, k) => {
       const nueva = !vistas.has(x.c.id);
       const dis = miTurno && v.step === 'discard' && (x.c.id === v.noDescartar || x.c.n === 0);
-      return `<div class="ch-card ${ayuda ? (x.g >= 0 ? 'g' + (x.g % 4) : 'suelta') : ''} ${sel === x.c.id ? 'sel' : ''} ${dis ? 'bloq' : ''} ${nuevaMano ? 'dealin' : nueva ? 'enter' : ''}" ${nuevaMano ? `style="animation-delay:${(0.2 + k * 0.12).toFixed(2)}s"` : ''} data-card="${x.c.id}">${carta(x.c)}</div>`;
+      const sb = selBaja.has(x.c.id);
+      return `<div class="ch-card ${ayuda ? (x.g >= 0 ? 'g' + (x.g % 4) : 'suelta') : ''} ${sel === x.c.id || sb ? 'sel' : ''} ${dis ? 'bloq' : ''} ${nuevaMano ? 'dealin' : nueva ? 'enter' : ''}" ${nuevaMano ? `style="animation-delay:${(0.2 + k * 0.12).toFixed(2)}s"` : ''} data-card="${x.c.id}">${carta(x.c)}</div>`;
     }).join('');
     (v.hand || []).forEach(x => vistas.add(x.c.id));
     if (nuevaMano) vistas = new Set((v.hand || []).map(x => x.c.id));
-    const info = (ayuda && v.hand && v.hand.length === 7 && !v.out[yo]) ? `<span class="chip">Sueltas: ${v.sueltos} pts</span>` : '';
+    const info = bajando && v.hand ? `<span class="chip">Te quedan ${v.hand.reduce((s, x) => s + (x.c.n === 0 ? 50 : x.c.n), 0)} pts en la mano</span>` : (ayuda && v.hand && v.hand.length === 7 && !v.out[yo]) ? `<span class="chip">Sueltas: ${v.sueltos} pts</span>` : '';
 
     el.innerHTML = `${topBar()}
       <div class="ch-jugs">${jugadores}</div>
@@ -423,8 +446,8 @@ if (!cid) { cid = newId(); try { (USE_BC ? sessionStorage : localStorage).setIte
       <div class="status">${estado}</div>
       <div class="ch-acts">${acciones}</div>
       <div class="mine-info">${info}</div>
-      <div class="ch-hand">${mano}</div>
-      ${v.hand && v.hand.length > 1 ? '<div class="ch-tip">Arrastrá las cartas para ordenarlas</div>' : ''}
+      <div class="ch-hand ${bajando ? 'nube' : ''}">${mano}</div>
+      ${miBaja ? '<div class="ch-tip">Tocá cartas para elegirlas y bajá un juego, o pegalas a un juego de la mesa (tocá la carta y el juego, o arrastrala; doble toque la manda sola)</div>' : v.hand && v.hand.length > 1 ? '<div class="ch-tip">Arrastrá las cartas para ordenarlas</div>' : ''}
       ${v.phase === 'handOver' || v.phase === 'gameOver' ? resultadoHtml(v) : ''}`;
     setConn(connState);
   }
@@ -498,10 +521,11 @@ if (!cid) { cid = newId(); try { (USE_BC ? sessionStorage : localStorage).setIte
     sheet(`<button class="x">✕</button><h2>Chinchón online</h2><div class="rules">
       <h4>Objetivo</h4><p>Cortar la mano armando juegos con tus 7 cartas y dejando como máximo 5 puntos sueltos. Los puntos sueltos se suman a tu total. Quien llega a 100 puntos pierde y queda afuera; gana el último que sigue (o el que quede con menos).</p>
       <h4>Mazo</h4><p>50 cartas españolas: 48 (del Ancho al Rey, 4 palos) y 2 comodines. Ancho vale 1, del 2 al 9 su número, Sota 10, Caballo 11, Rey 12. El comodín suelto vale 50.</p>
+      <h4>Tu mano</h4><p>Las cartas te llegan sin ordenar: arrastralas para acomodarlas como quieras. En el menú podés activar la ayuda de juegos, que marca con colores lo que ya combina.</p>
       <h4>Turno</h4><p>Robás una carta (del mazo, o solo la última del pozo) y descartás una. No podés descartar un comodín ni la carta que acabás de tomar del pozo. Si se acaba el mazo se mezcla el pozo; si se acaba por segunda vez la mano termina sin corte.</p>
       <h4>Juegos</h4><p><b>Grupo:</b> 3 o 4 cartas del mismo número, de distinto palo (máximo 1 comodín).<br><b>Escalera:</b> 3 o más cartas seguidas del mismo palo (hasta 2 comodines). El Ancho solo va antes del 2 (1-2-3), nunca después del Rey.<br><b>Chinchón:</b> las 7 cartas forman una sola escalera del mismo palo.</p>
-      <h4>Cortar</h4><p>Primero robás y después cortás. No se corta con un comodín suelto. Los demás bajan sus juegos y pegan cartas a los juegos de la mesa; el sistema lo arma solo de la mejor forma.</p>
-      <h4>Puntos de la mano</h4><p>Quien no corta: suma lo que le quedó suelto. Las cartas te llegan sin ordenar: arrastralas para acomodarlas como quieras. En el menú podés activar la ayuda de juegos, que marca con colores lo que ya combina. Se corta con la octava carta (la que robaste o la que sobra), que se descarta boca abajo y no cuenta: te quedan 7 en la mano. Si los puntos sueltos de esas 7 son 5 o menos, los sumás; si las 7 forman juegos, restás 10. Chinchón con comodín: −10. Chinchón sin comodín: gana el partido y los demás suman 100.</p>
+      <h4>Cortar</h4><p>Primero robás y después cortás. No se corta con un comodín suelto. Se corta con la octava carta (la que robaste o la que sobra), que se descarta boca abajo y no cuenta: te quedan 7 en la mano. Después baja cada uno, en orden desde el de la derecha de quien cortó: armás tus juegos eligiendo las cartas ("Bajar juego") y pegás cartas sueltas a los juegos de la mesa, tuyos o ajenos (tocá la carta y el juego, arrastrala sobre el juego, o doble toque para mandarla sola). Podés deshacer, y "Automático" lo hace por vos. Un grupo no pasa de 4 cartas y los comodines no se pegan.</p>
+      <h4>Puntos de la mano</h4><p>Quien no corta: suma lo que le quedó suelto después de bajar y pegar. Si los puntos sueltos de esas 7 son 5 o menos, los sumás; si las 7 forman juegos, restás 10. Chinchón con comodín: −10. Chinchón sin comodín: gana el partido y los demás suman 100.</p>
       <h4>Engancharse</h4><p>Se puede sumar alguien a una partida empezada (máximo 4). Entra en la próxima mano con los puntos del que más lleva. Quien ya quedó afuera no vuelve.</p></div>`);
   }
 
@@ -529,6 +553,11 @@ if (!cid) { cid = newId(); try { (USE_BC ? sessionStorage : localStorage).setIte
         if (k === 'pozo' && !V.pozo.length) return toast('El pozo está vacío');
         return hacer({ type: 'robar', de: k });
       }
+      if (k === 'bajarjuego') { if (selBaja.size >= 3) hacer({ type: 'bajarJuego', ids: [...selBaja] }); return; }
+      if (k === 'deshacer') return hacer({ type: 'deshacer' });
+      if (k === 'autobajar') return hacer({ type: 'auto' });
+      if (k === 'bajado') return hacer({ type: 'bajado' });
+      if (k === 'bajarpor') { if (role === 'host' && ST && ST.baja) { X.apply(ST, ST.baja.orden[ST.baja.i], { type: 'auto' }); pushUpdate(); } return; }
       if (k === 'descartar') { if (selId !== null) hacer({ type: 'descartar', id: selId }); return; }
       if (k === 'cortar') {
         const c = V.corte; if (!c) return;
@@ -542,7 +571,33 @@ if (!cid) { cid = newId(); try { (USE_BC ? sessionStorage : localStorage).setIte
       return;
     }
     const cd = t.closest('[data-card]');
-    if (cd && V && Date.now() - ultimoArrastre < 350) return;
+    if ((cd || t.closest('[data-juego]')) && V && Date.now() - ultimoArrastre < 350) return;
+    if (V && V.phase === 'bajando' && V.baja && V.me !== null && V.baja.turno === V.me) {
+      const jd = t.closest('[data-juego]');
+      if (jd) {
+        const sc = V.hand.filter(x => selBaja.has(x.c.id));
+        if (sc.length !== 1) return toast('Elegí una sola carta para pegarla a un juego');
+        const j = +jd.dataset.juego;
+        if (!X.puedePegar(V.baja.mesa[j], sc[0].c)) return toast('Esa carta no encaja ahí');
+        return hacer({ type: 'pegar', id: sc[0].c.id, juego: j });
+      }
+      if (cd) {
+        const id = +cd.dataset.card, x = V.hand.find(h => h.c.id === id);
+        if (!x) return;
+        const now = Date.now();
+        if (lastTap.id === id && now - lastTap.t < 400) {
+          lastTap = { id: -1, t: 0 };
+          const js = V.baja.mesa.map((m, j) => X.puedePegar(m, x.c) ? j : -1).filter(j => j >= 0);
+          if (js.length === 1) return hacer({ type: 'pegar', id, juego: js[0] });
+          selBaja = new Set([id]); render();
+          return toast(js.length ? 'Encaja en varios juegos: tocá el que quieras' : 'Esa carta no encaja en ningún juego');
+        }
+        lastTap = { id, t: now };
+        if (selBaja.has(id)) selBaja.delete(id); else selBaja.add(id);
+        return render();
+      }
+      return;
+    }
     if (cd && V) {
       if (!(V.puedeDescartar)) { selId = null; return; }
       const id = +cd.dataset.card, x = V.hand.find(h => h.c.id === id);
@@ -591,7 +646,7 @@ if (!cid) { cid = newId(); try { (USE_BC ? sessionStorage : localStorage).setIte
         if (Math.hypot(dx, dy) < 9) return;
         d.mov = true; arrastrando = true;
         try { d.c.setPointerCapture(d.pid); } catch (_) {}
-        d.c.style.transition = 'none'; d.c.style.zIndex = 20; d.c.style.opacity = '.92';
+        d.c.style.pointerEvents = 'none'; d.c.style.transition = 'none'; d.c.style.zIndex = 20; d.c.style.opacity = '.92';
       }
       d.c.style.transform = `translate(${dx}px,${dy}px) scale(1.06)`;
     });
@@ -600,6 +655,16 @@ if (!cid) { cid = newId(); try { (USE_BC ? sessionStorage : localStorage).setIte
       const cur = d; d = null;
       if (!cur.mov) return;
       ultimoArrastre = Date.now();
+      // en la bajada: soltar sobre un juego de la mesa la pega
+      if (V && V.phase === 'bajando' && V.baja && V.me !== null && V.baja.turno === V.me) {
+        const bajo = document.elementFromPoint(e.clientX, e.clientY), jd = bajo && bajo.closest('[data-juego]');
+        if (jd) {
+          const x = V.hand.find(h => h.c.id === cur.id), j = +jd.dataset.juego;
+          arrastrando = false; renderPendiente = false;
+          if (x && X.puedePegar(V.baja.mesa[j], x.c)) return hacer({ type: 'pegar', id: cur.id, juego: j });
+          toast('Esa carta no encaja ahí'); return render();
+        }
+      }
       // la carta se suelta sobre la más cercana: va antes o después según de qué lado cae
       const r0 = cur.c.getBoundingClientRect();
       const cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2;

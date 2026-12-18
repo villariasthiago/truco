@@ -78,12 +78,39 @@ function robot(st, p) {
   return null;
 }
 let cortes = 0, chin = 0, mazos = 0, partidas = 0;
+// armar a mano
+assert(X.armarJuego([K(4, 'oro'), K(5, 'oro'), K(6, 'oro')]));
+assert(X.armarJuego([K(7, 'oro'), K(7, 'copa'), K(7, 'basto'), K(7, 'espada')]));
+assert(X.armarJuego([K(7, 'oro'), K(7, 'copa'), J()]));
+assert(!X.armarJuego([K(7, 'oro'), K(7, 'copa')]));
+assert(!X.armarJuego([K(4, 'oro'), K(5, 'copa'), K(6, 'oro')]));
+assert(!X.armarJuego([K(7, 'oro'), J(), J()]));
+
 for (let g = 0; g < 400; g++) {
   const n = 2 + (g % 3);
   const st = X.newGame(Array.from({ length: n }, (_, i) => ({ name: 'J' + i, id: 'j' + i })));
   let pasos = 0;
   while (st.phase !== 'gameOver') {
     if (++pasos > 20000) throw new Error('no termina');
+    if (st.phase === 'bajando') {
+      const q = st.baja.orden[st.baja.i];
+      assert(!st.out[q]);
+      if (Math.random() < 0.4) { assert(X.apply(st, q, { type: 'auto' })); continue; }
+      // a mano: baja lo que arma el resolvedor, pega lo que pueda, prueba deshacer y termina
+      const r = X.resolver(st.hands[q]);
+      for (const m of r.melds) assert(X.apply(st, q, { type: 'bajarJuego', ids: m.cards.map(c => c.id) }), 'bajarJuego');
+      if (Math.random() < 0.3 && st.baja.undo.length) { const n = st.hands[q].length; assert(X.apply(st, q, { type: 'deshacer' })); assert(st.hands[q].length > n); continue; }
+      for (let again = true; again;) {
+        again = false;
+        for (const c of st.hands[q].slice()) {
+          const j = st.baja.mesa.findIndex(m => X.puedePegar(m, c));
+          if (j >= 0) { assert(X.apply(st, q, { type: 'pegar', id: c.id, juego: j })); again = true; break; }
+        }
+      }
+      assert(!X.apply(st, (q + 1) % n, { type: 'bajado' }) || n === 1); // fuera de turno no vale
+      assert(X.apply(st, q, { type: 'bajado' }));
+      continue;
+    }
     if (st.phase === 'handOver') {
       if (st.result.kind === 'chinchon') chin++; else if (st.result.kind === 'mazo') mazos++; else cortes++;
       for (let i = 0; i < n; i++) X.apply(st, i, { type: 'listo' });
