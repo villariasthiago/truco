@@ -40,16 +40,32 @@
 
   const POOL0 = ['Thiago', 'Valentina', 'Nicolas', 'Paula', 'Mamá', 'Tía Cari', 'Tía Lore'];
   let pool = LS.get('chinchon_pool', null) || POOL0.slice();
-  let CH = LS.get('chinchon_anot', null) || { names: ['Thiago', 'Valentina'], manos: [], primero: 0 };
-  if (CH.n && CH.names.length > CH.n) CH.names = CH.names.slice(0, CH.n); // estado viejo (4 casilleros fijos)
-  delete CH.n;
-  CH.names = CH.names.filter(x => x && !/^Jugador \d$/.test(x));
+  // Hay dos anotadores separados: la familia y el mano a mano de Thiago y Valentina.
+  const DOS = ['Thiago', 'Valentina'];
+  const esDos = nombres => nombres.length === 2 && DOS.every(n => nombres.indexOf(n) >= 0);
+  const CLAVE = { familia: 'chinchon_anot', dos: 'chinchon_anot_dos' };
+  const vacia = m => ({ names: m === 'dos' ? DOS.slice() : [], manos: [], primero: 0 });
+  function leerCH(m) {
+    const c = LS.get(CLAVE[m], null) || vacia(m);
+    if (c.n && c.names.length > c.n) c.names = c.names.slice(0, c.n); // estado viejo (4 casilleros fijos)
+    delete c.n;
+    c.names = c.names.filter(x => x && !/^Jugador \d$/.test(x));
+    return c;
+  }
+  // Antes había un solo anotador: si tenía un mano a mano, pasa al de los dos.
+  const previo = leerCH('familia');
+  if (esDos(previo.names)) {
+    if (previo.manos.length && !LS.get(CLAVE.dos, null)) LS.set(CLAVE.dos, previo);
+    LS.set(CLAVE.familia, vacia('familia'));
+  }
+  let modo = LS.get('chinchon_modo', 'familia') === 'dos' ? 'dos' : 'familia';
+  let CH = leerCH(modo);
   let carga = {};            // lo que se está escribiendo de la mano actual
   let vista = 'partida';     // partida | ranking | hh
   let filas = [], estadoNube = { ok: true, error: '' }, verQuitadas = false;
   const box = $('#anotChinchon');
   const nombre = i => CH.names[i];
-  const guardar = () => { LS.set('chinchon_anot', CH); LS.set('chinchon_pool', pool); };
+  const guardar = () => { LS.set(CLAVE[modo], CH); LS.set('chinchon_pool', pool); };
   const fecha = iso => { try { return new Date(iso).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
 
   // sube la partida a la nube cuando termina (y la mantiene al día si se corrige después)
@@ -71,12 +87,13 @@
     const n = CH.names.length, e = estado(CH.manos, n), rep = quienReparte(CH.manos, n, CH.primero);
     const ids = [...Array(n).keys()];
     let html = '';
-    if (!CH.manos.length) {
+    if (!CH.manos.length && modo === 'familia') {
       const lista = pool.concat(CH.names.filter(x => pool.indexOf(x) < 0));
       html += `<p class="s-ayuda">Tocá a los que juegan, en el orden en que se sientan (2 a 4).</p>
         <div class="ch-chips">${lista.map((nm, k) => { const q = CH.names.indexOf(nm); return `<button class="ch-chip ${q >= 0 ? 'on' : ''}" data-chip="${k}">${q >= 0 ? `<b>${q + 1}</b>` : ''}${esc(nm)}</button>`; }).join('')}<button class="ch-chip otro" data-otro>➕ Otro</button></div>`;
     }
     if (n < 2) return html + '<p class="s-ayuda">Elegí al menos 2 jugadores para empezar.</p>';
+    if (modo === 'familia' && !CH.manos.length && esDos(CH.names)) return html + '<p class="s-ayuda">El mano a mano de ustedes dos se anota en la pestaña “Los dos”, así no se mezcla con el ranking familiar.</p>';
     html += `<p class="s-ayuda">↔ Con las flechas movés a cada uno para que el orden coincida con la mesa (reparte el que sigue).</p>
       <div class="ch-jugadores">${ids.map(i => `
         <div class="ch-col ${e.fuera[i] ? 'fuera' : ''} ${!e.terminado && i === rep ? 'reparte' : ''}">
@@ -99,7 +116,8 @@
   }
 
   // ---------------- Ranking y mano a mano ----------------
-  const terminadas = () => filas.filter(f => !f.oculto && f.ganador);
+  const delModo = f => esDos(f.jugadores) === (modo === 'dos');
+  const terminadas = () => filas.filter(f => !f.oculto && f.ganador && delModo(f));
   function filaPartida(f) {
     const p = f.puntos || [];
     return `<div class="h-fila ${f.oculto ? 'quitada' : ''}">
@@ -116,7 +134,7 @@
       ${pend ? `<div class="h-aviso">⏳ ${pend} partida${pend === 1 ? '' : 's'} esperando para subirse a la nube.</div>` : ''}`;
   }
   function quitadasBtn(lista) {
-    const q = filas.filter(f => f.oculto).length;
+    const q = filas.filter(f => f.oculto && delModo(f)).length;
     return `<button class="btn sec h-quitadas" data-vq>${verQuitadas ? '← Volver' : `Ver quitadas (${q})`}</button>`;
   }
   function vistaRanking() {
@@ -128,18 +146,17 @@
     }));
     const orden = Object.keys(cuenta).sort((a, b) => cuenta[b].g - cuenta[a].g || cuenta[a].j - cuenta[b].j || (pool.indexOf(a) + 1 || 99) - (pool.indexOf(b) + 1 || 99));
     const medalla = ['🥇', '🥈', '🥉'];
-    const lista = filas.filter(f => (verQuitadas ? f.oculto : !f.oculto)).slice(0, verQuitadas ? 50 : 15);
-    return `${avisos()}<h3 class="ch-tit">🏆 Ranking de partidas ganadas</h3>
+    const lista = filas.filter(f => delModo(f) && (verQuitadas ? f.oculto : !f.oculto)).slice(0, verQuitadas ? 50 : 15);
+    return `${avisos()}<h3 class="ch-tit">🏆 Ranking familiar</h3>
       <div class="ch-rank">${orden.map((n, k) => `<div class="ch-rk ${k < 3 && cuenta[n].g ? 'top' : ''}"><span class="pos">${cuenta[n].g && k < 3 ? medalla[k] : k + 1}</span><b>${esc(n)}</b><span class="g">${cuenta[n].g} <small>ganadas</small></span><span class="j">${cuenta[n].j} jugadas</span></div>`).join('')}</div>
       <h3 class="ch-tit">${verQuitadas ? 'Quitadas' : 'Últimas partidas'}</h3>
       <div class="h-lista">${lista.map(filaPartida).join('') || '<p class="h-vacio">Todavía no hay partidas guardadas.</p>'}</div>${quitadasBtn()}`;
   }
   function vistaHH() {
-    const tv = f => f.jugadores.length === 2 && f.jugadores.indexOf('Thiago') >= 0 && f.jugadores.indexOf('Valentina') >= 0;
     const win = { Thiago: 0, Valentina: 0 };
-    terminadas().filter(tv).forEach(f => { win[f.ganador]++; });
+    terminadas().forEach(f => { win[f.ganador]++; });
     const lider = win.Thiago === win.Valentina ? '' : win.Thiago > win.Valentina ? 'Thiago' : 'Valentina';
-    const lista = filas.filter(f => tv(f) && f.ganador !== null && (verQuitadas ? f.oculto : !f.oculto));
+    const lista = filas.filter(f => delModo(f) && f.ganador !== null && (verQuitadas ? f.oculto : !f.oculto));
     const n = win.Thiago + win.Valentina;
     return `${avisos()}<div class="h-card total"><div class="h-tit">🆚 Chinchón: Thiago vs Valentina</div>
       <div class="h-score"><span class="${lider === 'Thiago' ? 'lid' : ''}"><small>Thiago</small>${win.Thiago}</span><i>–</i><span class="${lider === 'Valentina' ? 'lid' : ''}"><small>Valentina</small>${win.Valentina}</span></div>
@@ -155,11 +172,12 @@
   }
 
   function render() {
-    const tabs = soloHistorial ? [['ranking', '🏆 Ranking'], ['hh', '🆚 Los dos']] : [];
-    box.innerHTML = `${tabs.length ? `<div class="seg ch-tabs">${tabs.map(([k, t]) => `<button data-v="${k}" class="${vista === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}
+    const tabs = [['familia', '👨‍👩‍👧 Familia'], ['dos', '💞 Los dos']];
+    box.innerHTML = `<div class="seg ch-tabs">${tabs.map(([k, t]) => `<button data-v="${k}" class="${modo === k ? 'on' : ''}">${t}</button>`).join('')}</div>
       ${vista === 'partida' ? vistaPartida() : vista === 'ranking' ? vistaRanking() : vistaHH()}`;
     guardar();
   }
+  const vistaHistorial = () => (modo === 'dos' ? 'hh' : 'ranking');
 
   function reiniciar() { CH.manos = []; carga = {}; CH.primero = 0; CH.gid = null; }
 
@@ -208,10 +226,11 @@
     const b = ev.target.closest('button'); if (!b) return;
     const d = b.dataset;
     if (d.v) {
-      vista = d.v; verQuitadas = false;
-      render();
-      if (vista !== 'partida') cargar();
-      return;
+      guardar();
+      modo = d.v; LS.set('chinchon_modo', modo);
+      CH = leerCH(modo); carga = {}; verQuitadas = false;
+      if (soloHistorial) vista = vistaHistorial();
+      return render();
     }
     if (d.vq !== undefined) { verQuitadas = !verQuitadas; return render(); }
     if (d.q !== undefined) {
@@ -262,7 +281,7 @@
     $('#anotTruco').classList.toggle('hidden', j !== 'truco');
     box.classList.toggle('hidden', j !== 'chinchon');
     if (j !== 'chinchon') return;
-    vista = historial ? 'ranking' : 'partida'; verQuitadas = false;
+    vista = historial ? vistaHistorial() : 'partida'; verQuitadas = false;
     render();
     if (historial) cargar();
   };
