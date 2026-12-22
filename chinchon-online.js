@@ -260,7 +260,9 @@ if (!cid) { cid = newId(); try { (USE_BC ? sessionStorage : localStorage).setIte
     limpiarRed();
     role = null; code = null; ST = null; V = null; room = { players: [] }; lobbyV = []; mode = 'entry'; selId = null; lastEv = null; vistas = new Set();
     closeSheet();
-    abrirEntrada();
+    el.innerHTML = '';
+    show('#home');
+    if (window.pintarInicio) pintarInicio();
   }
   function crearSala() {
     const nombre = guardarNombre(); if (!nombre) return;
@@ -690,6 +692,25 @@ if (!cid) { cid = newId(); try { (USE_BC ? sessionStorage : localStorage).setIte
   // Entrada por link (?chinchon=CODIGO)
   const linkCod = String(params.get('chinchon') || '').toUpperCase().slice(0, 5);
   if (linkCod.length >= 4) setTimeout(() => abrirChinchon(linkCod), 0);
-  const btn = document.getElementById('btnChinchon');
-  if (btn) btn.onclick = () => abrirChinchon();
+  // Lo que usa la pantalla de inicio
+  window.ChinchonInicio = {
+    nombre: () => nombreInicial(),
+    sala: () => (role ? code : null),
+    guardada: () => ({ host: LS.get('chinchon_host', null), inv: LS.get('chinchon_guest', null) }),
+    reglas: () => abrirReglas(),
+    // accion: 'crear' | 'unirme' | 'retomar'
+    entrar(accion, nombre, cod) {
+      if (role) return abrirChinchon();
+      nombre = String(nombre || '').trim().slice(0, 14);
+      if (!nombre) return toast('Poné tu nombre');
+      cod = String(cod || '').trim().toUpperCase();
+      if (accion === 'unirme' && cod.length < 4) return toast('Ingresá el código de la sala');
+      LS.set('chinchon_nombre', nombre);
+      el.innerHTML = '';
+      show('#chScreen');
+      if (accion === 'crear') crearSala();
+      else if (accion === 'unirme') unirse(cod);
+      else retomarAnfitrion(LS.get('chinchon_host', null));
+    },
+  };
 })();

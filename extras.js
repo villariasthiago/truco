@@ -42,7 +42,6 @@
     const cambio = myName !== nombre || !window.__idListo;
     myName = nombre; myG = genderOf(nombre);
     LS.set('truco_name', nombre);
-    syncWho();
     theme = themeOf(nombre);
     applyTheme();
     if (V && role) render();

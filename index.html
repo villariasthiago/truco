@@ -242,7 +242,7 @@ input.inp:focus{border-color:var(--acc)}
 </style>
 <link rel="stylesheet" href="jardin.css?v=14">
 <link rel="stylesheet" href="verde.css?v=14">
-<link rel="stylesheet" href="extras.css?v=16">
+<link rel="stylesheet" href="extras.css?v=17">
 <link rel="stylesheet" href="chinchon.css?v=15">
 <link rel="stylesheet" href="chinchon-online.css?v=3">
 </head>
@@ -255,36 +255,50 @@ input.inp:focus{border-color:var(--acc)}
   <div class="home-head">
     <h1>Truco<span>.</span></h1>
     <div id="presBox" class="pres"></div>
+    <button id="btnAjustes" class="icon-btn" aria-label="Ajustes" style="flex:none">⚙️</button>
   </div>
   <p class="dedic">Para Valentina 🌹</p>
-  <div class="links links-top">
-    <button id="btnAnot">🔥 Anotador</button>
-    <button id="btnHist">📊 Historial</button>
-    <button id="btnChinchon">🃏 Chinchón</button>
-  </div>
-  <div class="seg" id="segWho"><button data-v="Thiago">Thiago</button><button data-v="Valentina">Valentina</button></div>
-  <div class="card-box">
-    <h3>Crear sala</h3>
-    <div class="row opts">
-      <div class="seg" id="segTarget"><button data-v="15">A 15</button><button data-v="30" class="on">A 30</button></div>
-      <div class="seg" id="segFlor"><button data-v="1">Con flor</button><button data-v="0" class="on">Sin flor</button></div>
+  <div class="seg juegos" id="segJuego"><button data-j="truco" class="on">⚔️ Truco</button><button data-j="chinchon">🃏 Chinchón</button></div>
+
+  <div id="tabTruco">
+    <div class="card-box">
+      <h3>Jugar online</h3>
+      <div class="row opts">
+        <div class="seg" id="segTarget"><button data-v="15">A 15</button><button data-v="30" class="on">A 30</button></div>
+        <div class="seg" id="segFlor"><button data-v="1">Con flor</button><button data-v="0" class="on">Sin flor</button></div>
+      </div>
+      <button class="btn" id="btnCreate">Crear sala</button>
+      <div class="row unirme">
+        <input id="joinCode" class="inp code-inp" maxlength="5" placeholder="CÓDIGO" autocomplete="off">
+        <button class="btn sec" id="btnJoin" style="flex:.6">Entrar</button>
+      </div>
     </div>
-    <button class="btn" id="btnCreate">Crear y obtener código</button>
-  </div>
-  <div class="card-box">
-    <h3>Unirme con código</h3>
-    <div class="row">
-      <input id="joinCode" class="inp code-inp" maxlength="5" placeholder="CÓDIGO" autocomplete="off">
-      <button class="btn" id="btnJoin" style="flex:.6">Entrar</button>
+    <div class="accesos">
+      <button id="btnAnot"><i>🔥</i>Anotador</button>
+      <button id="btnHist"><i>📊</i>Historial</button>
+      <button id="btnRules"><i>📖</i>Reglamento</button>
+      <button id="btnGuide"><i>🌸</i>Guía de la flor</button>
     </div>
   </div>
-  <div class="links">
-    <button id="btnGuide">🌸 Guía flor</button>
-    <button id="btnRules">📖 Reglamento</button>
-    <button id="btnTheme">🎨 Tema</button>
-    <button id="btnDeck">🃏 Mazo</button>
+
+  <div id="tabChinchon" class="hidden">
+    <div class="card-box">
+      <h3>Jugar online <small>de 2 a 4</small></h3>
+      <label class="lbl" for="hcNombre">Tu nombre</label>
+      <input id="hcNombre" class="inp" maxlength="14" autocomplete="off">
+      <button class="btn" id="hcCrear">Crear sala</button>
+      <div class="row unirme">
+        <input id="hcCodigo" class="inp code-inp" maxlength="5" placeholder="CÓDIGO" autocomplete="off">
+        <button class="btn sec" id="hcUnirme" style="flex:.6">Entrar</button>
+      </div>
+      <div id="hcVolver"></div>
+    </div>
+    <div class="accesos">
+      <button id="hcAnot"><i>📝</i>Anotador</button>
+      <button id="hcHist"><i>📊</i>Historial</button>
+      <button id="hcReglas" class="ancho"><i>📖</i>Reglamento</button>
+    </div>
   </div>
-  <p class="credits">Cartas pixel art: Jose Angel Canabal y Fran-Ko (itch.io)</p>
 </div>
 
 <!-- JUEGO -->
@@ -297,9 +311,8 @@ input.inp:focus{border-color:var(--acc)}
 <div id="anotScreen" class="screen hidden">
   <div class="row" style="align-items:center;margin-bottom:12px;flex:none">
     <button class="icon-btn" id="anotBack" style="flex:none">←</button>
-    <h2 style="margin:0;flex:1">Anotador</h2>
+    <h2 id="anotTitulo" style="margin:0;flex:1">Anotador</h2>
   </div>
-  <div class="seg" id="anotJuego"><button data-j="truco" class="on">Truco</button><button data-j="chinchon">Chinchón</button></div>
   <div id="anotTruco">
   <div class="row anot-ops">
     <div class="seg" id="anotTarget"><button data-v="15">A 15</button><button data-v="30">A 30</button></div>
@@ -1720,16 +1733,6 @@ const WHO = ['Thiago', 'Valentina'];
 const fixName = n => (WHO.includes(n) ? n : params.get('sala') ? 'Valentina' : 'Thiago'); // solo existen Thiago y Valentina
 let myName = fixName(LS.get('truco_name', ''));
 let myG = genderOf(myName);
-function syncWho() {
-  $('#segWho').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === myName));
-}
-$('#segWho').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  myName = b.dataset.v; myG = genderOf(myName);
-  LS.set('truco_name', myName);
-  syncWho();
-});
-syncWho();
 
 // ================== Red ==================
 const Net = { peer: null, conn: null, bc: null, sb: null, via: 'peer', fbTimer: null, lastSeen: 0 };
@@ -2348,11 +2351,9 @@ async function armarSerie() {
     sel.forEach((f, k) => Nube.marcarSerie(f.id, AN.serie.id, k + 1));
   };
 }
-$('#btnAnot').onclick = () => { show('#anotScreen'); renderAnot(); };
+$('#btnAnot').onclick = () => { abrirAnotador('truco'); renderAnot(); };
 $('#btnRules').onclick = () => openRules();
 $('#btnGuide').onclick = () => openRules('guia');
-$('#btnTheme').onclick = () => { nextTheme(); toast('Tema: ' + themeName()); };
-$('#btnDeck').onclick = () => { if (!nextDeck()) return toast('El Jardín usa las cartas dibujadas (los pixel están en Verde)'); toast('Mazo: ' + deckName()); };
 $('#anotBack').onclick = () => show('#home');
 $('#anotTarget').onclick = e => { const b = e.target.closest('button'); if (!b) return; AN.target = +b.dataset.v; AN.pts = AN.pts.map(p => Math.min(p, AN.target)); AN.pend = null; clearTimeout(manoTimer); renderAnot(); };
 $('#anotModo').onclick = e => {
@@ -2424,9 +2425,10 @@ programarMano();
 </script>
 <script src="jardin.js"></script>
 <script src="puntos.js"></script>
-<script src="extras.js?v=16"></script>
-<script src="chinchon.js?v=15"></script>
+<script src="extras.js?v=17"></script>
+<script src="chinchon.js?v=16"></script>
 <script src="chinchon-engine.js?v=3"></script>
-<script src="chinchon-online.js?v=3"></script>
+<script src="chinchon-online.js?v=4"></script>
+<script src="inicio.js"></script>
 </body>
 </html>

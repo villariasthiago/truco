@@ -102,3 +102,16 @@
 .h-fila .h-fecha{ margin-top:8px; }
 .h-fila .h-btn{ margin-top:8px; }
 #app[data-theme=jardin] .h-comp b.lid{ color:#c2336f; }
+
+/* ---- Inicio: pestañas por juego ---- */
+#home .home-head h1{ flex:1; }
+#home .juegos button{ font-size:1.05rem; font-weight:800; padding:12px 4px; }
+#home .card-box h3 small{ font-weight:400; color:var(--mut); }
+#home .unirme{ margin-top:10px; }
+#home #hcNombre{ width:100%; box-sizing:border-box; margin:4px 0 10px; }
+#hcVolver .btn{ margin-top:8px; }
+.accesos{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.accesos button{ display:flex; flex-direction:column; align-items:center; gap:4px; padding:14px 6px; border-radius:14px;
+  background:var(--panel); border:2px solid var(--line); color:var(--txt); font-weight:800; font-size:.85rem; }
+.accesos button i{ font-style:normal; font-size:1.5rem; }
+.accesos button.ancho{ grid-column:1 / -1; }

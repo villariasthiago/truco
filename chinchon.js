@@ -155,8 +155,8 @@
   }
 
   function render() {
-    const tabs = [['partida', '🃏 Partida'], ['ranking', '🏆 Ranking'], ['hh', '🆚 Los dos']];
-    box.innerHTML = `<div class="seg ch-tabs">${tabs.map(([k, t]) => `<button data-v="${k}" class="${vista === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+    const tabs = soloHistorial ? [['ranking', '🏆 Ranking'], ['hh', '🆚 Los dos']] : [];
+    box.innerHTML = `${tabs.length ? `<div class="seg ch-tabs">${tabs.map(([k, t]) => `<button data-v="${k}" class="${vista === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}
       ${vista === 'partida' ? vistaPartida() : vista === 'ranking' ? vistaRanking() : vistaHH()}`;
     guardar();
   }
@@ -253,13 +253,17 @@
   });
 
   // ---------------- Selector de juego del anotador ----------------
-  function elegirJuego(j) {
-    LS.set('anot_juego', j);
-    $('#anotJuego').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.j === j));
+  // Se entra desde el inicio: cada juego tiene su anotador y su historial.
+  let soloHistorial = false;
+  window.abrirAnotador = (j, historial) => {
+    soloHistorial = !!historial;
+    show('#anotScreen');
+    $('#anotTitulo').textContent = j === 'truco' ? 'Anotador de truco' : historial ? 'Historial de chinchón' : 'Anotador de chinchón';
     $('#anotTruco').classList.toggle('hidden', j !== 'truco');
     box.classList.toggle('hidden', j !== 'chinchon');
-    if (j === 'chinchon') render();
-  }
-  $('#anotJuego').onclick = ev => { const b = ev.target.closest('button'); if (b) elegirJuego(b.dataset.j); };
-  elegirJuego(LS.get('anot_juego', 'truco') === 'chinchon' ? 'chinchon' : 'truco');
+    if (j !== 'chinchon') return;
+    vista = historial ? 'ranking' : 'partida'; verQuitadas = false;
+    render();
+    if (historial) cargar();
+  };
 })(this);
