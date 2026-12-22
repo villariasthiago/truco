@@ -105,9 +105,17 @@
     st.saved = true;
     st.hid = 'o-' + code + '-' + Date.now().toString(36);
     const pts = {}; pts[n[0]] = st.score[0]; pts[n[1]] = st.score[1];
-    Nube.guardar({ id: st.hid, tipo: 'online', objetivo: st.cfg.target, thiago: pts.Thiago, valentina: pts.Valentina, ganador: n[st.winner] });
+    guardarOnline({ id: st.hid, tipo: 'online', objetivo: st.cfg.target, thiago: pts.Thiago, valentina: pts.Valentina, ganador: n[st.winner] });
     toast('📊 Partida guardada en el historial');
   };
+
+  // Primero se guarda el partido y después se lo une a la serie que corresponda
+  // (así no se pierde nada si no hay conexión para leer el historial).
+  async function guardarOnline(p) {
+    await Nube.guardar(p);
+    const r = await Nube.listar();
+    if (r.ok) Object.assign(p, Puntos.enlazar(r.filas, p, Date.now())), await Nube.marcarSerie(p.id, p.serie, p.juego);
+  }
 
   // Anotador: se guarda al llegar al objetivo (solo si los nombres son Thiago y Valentina).
   // silencioso = solo actualizar a qué serie pertenece una partida ya guardada
@@ -156,8 +164,30 @@
   function serieDe(f) {
     if (!f.serie) return '';
     const m = { Thiago: 0, Valentina: 0 };
-    filas.filter(x => x.serie === f.serie && !x.oculto && x.ganador).forEach(x => m[x.ganador]++);
+    const partes = filas.filter(x => x.serie === f.serie && !x.oculto && x.ganador);
+    if (f.tipo === 'online' && partes.length < 2) return '';
+    partes.forEach(x => m[x.ganador]++);
     return `<div class="h-serie">${['Partido', 'Revancha', 'Bueno'][f.juego - 1] || 'Serie'} · serie Thiago ${m.Thiago}-${m.Valentina} Valentina</div>`;
+  }
+
+  const hora = iso => new Date(iso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
+  const dia = iso => new Date(iso).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
+  function tablaPuntos() {
+    const r = Puntos.calcular(filas);
+    const fila = n => { const x = r.jugadores[n]; return `<tr><td>${n}</td><td>${x.sueltos}</td><td>${x.enSeries}</td><td>${x.bonus}</td><td><b>${x.total}</b></td></tr>`; };
+    const ganadas = n => r.series.filter(x => x.ganador === n).length;
+    const lista = r.series.slice().reverse().map(x => `<tr><td>${dia(x.desde)}</td><td>${hora(x.desde)}–${dia(x.desde) === dia(x.hasta) ? '' : dia(x.hasta) + ' '}${hora(x.hasta)}</td><td>${x.objetivo}</td><td>${x.ganador} ${x.marcador}</td></tr>`).join('');
+    const revancha = r.series.filter(x => x.partidos === 2).length;
+    return `<div class="h-card h-pts">
+        <div class="h-tit">🏅 Puntos</div>
+        <table><thead><tr><th>Jugador</th><th>Sueltos</th><th>En series</th><th>Bonus</th><th>Total</th></tr></thead><tbody>${fila('Thiago')}${fila('Valentina')}</tbody></table>
+        <p class="h-nota">Partido a 15: 1 punto · a 30: 2 puntos. Ganar una serie suma un bonus igual a un partido (+1 o +2).</p>
+      </div>
+      <div class="h-card h-pts">
+        <div class="h-tit">🔁 Series (${r.series.length})</div>
+        <p>Ganadas: Thiago ${ganadas('Thiago')} · Valentina ${ganadas('Valentina')}<br>Definidas en la revancha (2-0): ${revancha} · con bueno (2-1): ${r.series.length - revancha}</p>
+        ${r.series.length ? `<details class="h-manos"><summary>Ver horarios</summary><table><thead><tr><th>Día</th><th>Horario</th><th>A</th><th>Ganó</th></tr></thead><tbody>${lista}</tbody></table></details>` : ''}
+      </div>`;
   }
 
   function pintarHistorial() {
@@ -169,6 +199,7 @@
       ${estado.ok ? '' : `<div class="h-aviso">No se pudo leer el historial de la nube (${esc(estado.error)}). Si es la primera vez, falta crear la tabla: está en <code>supabase-partidas.sql</code>. Se muestra lo último guardado en este celu.</div>`}
       ${pend ? `<div class="h-aviso">⏳ ${pend} partida${pend === 1 ? '' : 's'} esperando para subirse a la nube.</div>` : ''}
       <div class="h-cards">${tarjeta('Online', '🌐', r.online)}${tarjeta('Anotador', '📝', r.anotador)}${tarjeta('Total', '🏆', r.total)}</div>
+      ${tablaPuntos()}
       <div class="seg h-filtro">${[['todo', 'Todas'], ['online', 'Online'], ['anotador', 'Anotador']].map(([k, t]) => `<button data-f="${k}" class="${filtro === k ? 'on' : ''}">${t}</button>`).join('')}</div>
       <div class="h-lista">${lista.length ? lista.map(f => `
         <div class="h-fila ${f.oculto ? 'quitada' : ''}">

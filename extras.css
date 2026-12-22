@@ -72,3 +72,10 @@
 #app[data-theme=verde] .h-card, #app[data-theme=verde] .h-fila{ border-width:3px; border-radius:6px; box-shadow:0 4px 0 #04110a; }
 #app[data-theme=verde] #histScreen h2{ color:#f3f1e6; }
 .h-serie{text-align:center;font-size:.75rem;opacity:.8;margin-top:2px}
+
+.h-pts{ margin-bottom:12px; }
+.h-pts table{ width:100%; border-collapse:collapse; font-size:.82rem; text-align:center; }
+.h-pts th, .h-pts td{ padding:5px 2px; border-bottom:1px solid var(--line); }
+.h-pts th:first-child, .h-pts td:first-child{ text-align:left; }
+.h-pts th{ color:var(--mut); font-weight:600; }
+.h-pts p{ margin:8px 0; font-size:.85rem; }
