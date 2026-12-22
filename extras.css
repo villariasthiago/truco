@@ -31,7 +31,6 @@
 
 /* ---- Historial ---- */
 #histScreen #histBody{ flex:1; }
-.h-cards{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; margin-bottom:14px; }
 .h-card{ min-width:0; box-sizing:border-box; background:var(--panel); border:2px solid var(--line); border-radius:16px; padding:10px 12px; }
 .h-card.total{ grid-column:1 / -1; border-color:var(--acc); }
 .h-tit{ font-weight:800; margin-bottom:4px; }
@@ -79,3 +78,27 @@
 .h-pts th:first-child, .h-pts td:first-child{ text-align:left; }
 .h-pts th{ color:var(--mut); font-weight:600; }
 .h-pts p{ margin:8px 0; font-size:.85rem; }
+
+.h-general{ margin-bottom:12px; }
+.h-general .h-score{ font-size:3rem; gap:22px; }
+.h-bloque{ margin-bottom:10px; }
+.h-bloque table{ width:100%; border-collapse:collapse; font-size:.8rem; text-align:center; }
+.h-bloque th, .h-bloque td{ padding:5px 2px; border-bottom:1px solid var(--line); }
+.h-comp{ display:grid; grid-template-columns:4.6em minmax(0,1fr) 4.6em; align-items:center; padding:5px 0; text-align:center; border-bottom:1px solid var(--line); }
+.h-comp:last-of-type{ border-bottom:0; }
+.h-comp b{ font-size:1.1rem; color:var(--mut); }
+.h-comp b.lid{ color:var(--acc); }
+.h-comp span{ font-size:.85rem; }
+.h-comp.h-nombres b{ font-size:.72rem; }
+.h-dia > summary{ display:flex; justify-content:space-between; gap:8px; padding:10px 4px; cursor:pointer; font-size:.9rem; }
+.h-dia > summary b::first-letter{ text-transform:uppercase; }
+.h-dia > summary span{ color:var(--mut); white-space:nowrap; }
+.h-dia .h-fila{ margin-bottom:6px; padding:8px 10px; }
+.h-fila > summary{ display:grid; grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr); gap:6px; align-items:center; cursor:pointer; list-style:none; text-align:center; font-weight:700; font-size:.92rem; }
+.h-fila > summary::-webkit-details-marker{ display:none; }
+.h-fila > summary em{ font-style:normal; font-weight:400; font-size:.75rem; color:var(--mut); }
+.h-fila > summary i{ font-style:normal; color:var(--mut); }
+.h-fila > summary .gan{ color:var(--acc); font-weight:900; }
+.h-fila .h-fecha{ margin-top:8px; }
+.h-fila .h-btn{ margin-top:8px; }
+#app[data-theme=jardin] .h-comp b.lid{ color:#c2336f; }
